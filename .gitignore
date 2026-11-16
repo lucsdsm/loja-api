@@ -31,3 +31,19 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Compilação
+target/
+
+# Configurações locais e segredos
+.env
+.env.*
+!.env.example
+application-local.properties
+
+# Fotografias enviadas
+IMG/*
+!IMG/.gitkeep
+
+# Chaves privadas locais
+*.key
