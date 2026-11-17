@@ -16,7 +16,6 @@ import org.hibernate.type.SqlTypes;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Locale;
-import java.util.Objects;
 
 @Entity
 @Table(name = "usuarios")
@@ -26,15 +25,10 @@ public class Usuario {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "nome", nullable = false, length = 120)
+    @Column(nullable = false, length = 120)
     private String nome;
 
-    @Column(
-            name = "email",
-            nullable = false,
-            unique = true,
-            length = 254
-    )
+    @Column(nullable = false, unique = true, length = 254)
     private String email;
 
     @Column(name = "senha_hash", nullable = false, length = 255)
@@ -42,11 +36,11 @@ public class Usuario {
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(name = "perfil", nullable = false, length = 20)
+    @Column(nullable = false, length = 20)
     private Perfil perfil;
 
-    @Column(name = "ativo", nullable = false)
-    private boolean ativo;
+    @Column(nullable = false)
+    private boolean ativo = true;
 
     @Column(name = "criado_em", nullable = false, updatable = false)
     private LocalDateTime criadoEm;
@@ -54,51 +48,30 @@ public class Usuario {
     protected Usuario() {
     }
 
-    private Usuario(
-            String nome,
-            String email,
-            String senhaHash,
-            Perfil perfil
-    ) {
-        this.nome = Objects.requireNonNull(nome).strip();
-
-        this.email = Objects.requireNonNull(email)
-                .strip()
-                .toLowerCase(Locale.ROOT);
-
-        this.senhaHash = Objects.requireNonNull(senhaHash);
-        this.perfil = Objects.requireNonNull(perfil);
-        this.ativo = true;
-    }
-
     public static Usuario novoCliente(
-            String nome,
-            String email,
-            String senhaHash
-    ) {
-        return new Usuario(
-                nome,
-                email,
-                senhaHash,
-                Perfil.CLIENTE
-        );
+            String nome, String email, String senhaHash) {
+
+        Usuario usuario = new Usuario();
+
+        usuario.nome = nome.strip();
+        usuario.email = email.strip().toLowerCase(Locale.ROOT);
+        usuario.senhaHash = senhaHash;
+        usuario.perfil = Perfil.CLIENTE;
+
+        return usuario;
     }
 
     public static Usuario novoAdministrador(
-            String nome,
-            String email,
-            String senhaHash
-    ) {
-        return new Usuario(
-                nome,
-                email,
-                senhaHash,
-                Perfil.ADMIN
-        );
+            String nome, String email, String senhaHash) {
+
+        Usuario usuario = novoCliente(nome, email, senhaHash);
+        usuario.perfil = Perfil.ADMIN;
+
+        return usuario;
     }
 
     @PrePersist
-    private void antesDePersistir() {
+    private void definirDataCriacao() {
         if (criadoEm == null) {
             criadoEm = LocalDateTime.now(ZoneOffset.UTC);
         }
