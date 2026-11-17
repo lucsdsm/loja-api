@@ -1,4 +1,4 @@
-package main.java.br.edu.ifrn.loja_api.usuario;
+package br.edu.ifrn.loja_api.usuario;
 
 public enum Perfil {
     ADMIN,
