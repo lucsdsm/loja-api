@@ -1,4 +1,4 @@
-package br.edu.ifrn.loja_api.auth;
+package br.edu.ifrn.loja_api.auth.controller;
 
 import java.util.Map;
 
@@ -13,6 +13,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+
+import br.edu.ifrn.loja_api.auth.dto.CadastroRequest;
+import br.edu.ifrn.loja_api.auth.dto.LoginRequest;
+import br.edu.ifrn.loja_api.auth.dto.UsuarioResponse;
+import br.edu.ifrn.loja_api.auth.service.AuthService;
 
 @RestController
 @RequestMapping("/api")

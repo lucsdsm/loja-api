@@ -44,6 +44,7 @@ application-local.properties
 # Fotografias enviadas
 IMG/*
 !IMG/.gitkeep
+/uploads/
 
 # Chaves privadas locais
 *.key

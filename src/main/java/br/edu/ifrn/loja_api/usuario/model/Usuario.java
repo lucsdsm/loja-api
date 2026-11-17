@@ -1,4 +1,4 @@
-package br.edu.ifrn.loja_api.usuario;
+package br.edu.ifrn.loja_api.usuario.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

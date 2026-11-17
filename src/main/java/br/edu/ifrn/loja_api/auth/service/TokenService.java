@@ -1,8 +1,8 @@
-package br.edu.ifrn.loja_api.auth;
+package br.edu.ifrn.loja_api.auth.service;
 
 import java.time.Instant;
 
-import br.edu.ifrn.loja_api.usuario.Usuario;
+import br.edu.ifrn.loja_api.usuario.model.Usuario;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;

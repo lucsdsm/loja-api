@@ -1,7 +1,7 @@
-package br.edu.ifrn.loja_api.auth;
+package br.edu.ifrn.loja_api.auth.dto;
 
-import br.edu.ifrn.loja_api.usuario.Perfil;
-import br.edu.ifrn.loja_api.usuario.Usuario;
+import br.edu.ifrn.loja_api.usuario.model.Perfil;
+import br.edu.ifrn.loja_api.usuario.model.Usuario;
 
 public record UsuarioResponse(
         Long id,

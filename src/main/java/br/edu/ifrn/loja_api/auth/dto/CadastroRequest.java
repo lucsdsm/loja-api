@@ -1,4 +1,4 @@
-package br.edu.ifrn.loja_api.auth;
+package br.edu.ifrn.loja_api.auth.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

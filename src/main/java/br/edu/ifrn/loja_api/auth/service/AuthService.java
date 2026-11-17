@@ -1,10 +1,13 @@
-package br.edu.ifrn.loja_api.auth;
+package br.edu.ifrn.loja_api.auth.service;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
-import br.edu.ifrn.loja_api.usuario.Usuario;
-import br.edu.ifrn.loja_api.usuario.UsuarioRepository;
+import br.edu.ifrn.loja_api.auth.dto.CadastroRequest;
+import br.edu.ifrn.loja_api.auth.dto.LoginRequest;
+import br.edu.ifrn.loja_api.auth.dto.UsuarioResponse;
+import br.edu.ifrn.loja_api.usuario.model.Usuario;
+import br.edu.ifrn.loja_api.usuario.repository.UsuarioRepository;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;

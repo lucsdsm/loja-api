@@ -17,7 +17,27 @@ Backend do sistema para gerenciamento da loja de veículos.
 
 ## Arquitetura
 
-O backend será organizado em controllers, services, repositories, entities e DTOs, agrupados por funcionalidade.
+O backend será organizado por funcionalidade, com os arquivos separados por responsabilidade:
+
+```text
+br.edu.ifrn.loja_api
+├── auth
+│   ├── controller
+│   ├── dto
+│   └── service
+├── usuario
+│   ├── model
+│   └── repository
+├── veiculo
+│   ├── controller
+│   ├── dto
+│   ├── model
+│   ├── repository
+│   ├── service
+│   └── storage
+├── config
+└── security
+```
 
 
 Pacote base:
