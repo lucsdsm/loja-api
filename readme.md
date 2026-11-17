@@ -61,6 +61,12 @@ Crie o banco no MySQL:
 CREATE DATABASE loja_veiculos
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
+
+CREATE USER 'admin'@'localhost'
+    IDENTIFIED BY 'password';
+
+GRANT ALL PRIVILEGES ON loja_veiculos.*
+    TO 'admin'@'localhost';
 ```
 
 Utilize um usuário com permissões nesse banco, incluindo as necessárias para executar as migrações.
@@ -68,6 +74,7 @@ Utilize um usuário com permissões nesse banco, incluindo as necessárias para 
 Configure as variáveis no PowerShell:
 
 ```powershell
+$env:DB_URL = 'jdbc:mysql://localhost:3306/loja_veiculos'
 $env:DB_USER = 'SEU_USUARIO'
 $env:DB_PASSWORD = 'SUA_SENHA'
 ```
