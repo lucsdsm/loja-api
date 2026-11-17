@@ -62,11 +62,18 @@ CREATE DATABASE loja_veiculos
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
 
-CREATE USER 'admin'@'localhost'
-    IDENTIFIED BY 'password';
+CREATE USER IF NOT EXISTS 'admin'@'localhost'
+    IDENTIFIED BY 'admin';
 
-GRANT ALL PRIVILEGES ON loja_veiculos.*
-    TO 'admin'@'localhost';
+ALTER USER 'admin'@'localhost'
+    IDENTIFIED BY 'admin';
+
+GRANT SELECT, INSERT, UPDATE, DELETE,
+      CREATE, ALTER, DROP, INDEX, REFERENCES
+ON loja_veiculos.*
+TO 'admin'@'localhost';
+
+SHOW GRANTS FOR 'admin'@'localhost';
 ```
 
 Utilize um usuário com permissões nesse banco, incluindo as necessárias para executar as migrações.

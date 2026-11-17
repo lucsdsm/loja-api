@@ -27,6 +27,11 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
+import java.security.SecureRandom;
+
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
+
 @Configuration
 public class SecurityConfig {
 
@@ -37,14 +42,28 @@ public class SecurityConfig {
 
     @Bean
     public SecretKey jwtKey(
-            @Value("${app.jwt.secret}") String segredo) {
+        @Value("${app.jwt.secret:}") String segredo,
+        Environment environment) {
+
+        if (segredo.isBlank()) {
+                if (!environment.acceptsProfiles(Profiles.of("dev"))) {
+                throw new IllegalStateException(
+                        "Configure app.jwt.secret fora do perfil dev."
+                );
+                }
+
+                byte[] bytes = new byte[32];
+                new SecureRandom().nextBytes(bytes);
+
+                return new SecretKeySpec(bytes, "HmacSHA256");
+        }
 
         byte[] bytes = Base64.getDecoder().decode(segredo);
 
         if (bytes.length < 32) {
-            throw new IllegalArgumentException(
-                    "A chave JWT precisa ter pelo menos 32 bytes."
-            );
+                throw new IllegalArgumentException(
+                        "A chave JWT precisa ter pelo menos 32 bytes."
+                );
         }
 
         return new SecretKeySpec(bytes, "HmacSHA256");
