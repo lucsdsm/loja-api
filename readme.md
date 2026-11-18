@@ -1,6 +1,7 @@
 # Loja API
 
-Backend do sistema para gerenciamento da loja de veículos.
+Backend da aplicação de gerenciamento de uma loja de veículos, desenvolvido
+com Java e Spring Boot.
 
 ## Tecnologias
 
@@ -8,114 +9,180 @@ Backend do sistema para gerenciamento da loja de veículos.
 - Spring Boot 4.1.2
 - Maven Wrapper
 - Spring Web MVC
-- Spring Data JPA
+- Spring Data JPA e Hibernate
 - MySQL 8
 - Flyway
-- Spring Security e OAuth2 Resource Server
+- Spring Security com OAuth2 Resource Server
+- JWT com algoritmo HS256
 - Jakarta Bean Validation
 
-
-## Arquitetura
-
-O backend será organizado por funcionalidade, com os arquivos separados por responsabilidade:
+## Estrutura do projeto
 
 ```text
-br.edu.ifrn.loja_api
-├── auth
-│   ├── controller
-│   ├── dto
-│   └── service
-├── usuario
-│   ├── model
-│   └── repository
-├── veiculo
-│   ├── controller
-│   ├── dto
-│   ├── model
-│   ├── repository
-│   ├── service
-│   └── storage
-├── config
-└── security
+loja-api/
+├── img/                              # Arquivos de imagem mantidos no projeto
+├── src/
+│   ├── main/
+│   │   ├── java/br/edu/ifrn/loja_api/
+│   │   │   ├── LojaApiApplication.java
+│   │   │   ├── auth/
+│   │   │   │   ├── controller/
+│   │   │   │   ├── dto/
+│   │   │   │   └── service/
+│   │   │   ├── config/
+│   │   │   ├── security/
+│   │   │   ├── usuario/
+│   │   │   │   ├── model/
+│   │   │   │   └── repository/
+│   │   │   └── veiculo/
+│   │   │       ├── controller/
+│   │   │       ├── dto/
+│   │   │       ├── model/
+│   │   │       ├── repository/
+│   │   │       ├── service/
+│   │   │       └── storage/
+│   │   ├── resources/
+│   │   │   ├── application.properties
+│   │   │   ├── application-dev.properties
+│   │   │   └── db/migration/
+│   │   └── test/
+│   │       └── java/br/edu/ifrn/loja_api/
+├── uploads/
+│   └── veiculos/                     # Fotos enviadas em tempo de execução
+├── mvnw
+├── mvnw.cmd
+├── pom.xml
+└── wrapper/
+    └── maven-wrapper.properties
 ```
 
+### Pacote principal
 
-Pacote base:
-```text
-br.edu.ifrn.loja_api
-```
+O código Java fica em `br.edu.ifrn.loja_api`. A aplicação é organizada por
+funcionalidade, e cada funcionalidade separa suas responsabilidades entre
+controladores, serviços, modelos, DTOs e repositórios.
 
+### `auth/`
 
-Nesta etapa, a migração inicial define:
+Implementa o fluxo de autenticação:
 
-- `usuarios`: identificação, credenciais e perfil.
-- `veiculos`: dados do catálogo e situação.
-- `fotografias_veiculo`: metadados dos arquivos associados aos veículos.
+- `controller/`: endpoints de cadastro, login e consulta do usuário autenticado.
+- `dto/`: objetos de entrada e saída da autenticação (`LoginRequest`,
+  `CadastroRequest` e `UsuarioResponse`).
+- `service/`: regras de cadastro e login, validação de credenciais e geração
+  de tokens JWT.
 
+Endpoints principais: `POST /api/auth/cadastro`, `POST /api/auth/login` e
+`GET /api/usuarios/me`.
 
-Relacionamento:
+### `config/`
 
-```text
-Veículo 1 ─── N Fotografias
-```
+Contém configurações de inicialização da aplicação. No perfil `dev`,
+`AdminDevInitializer` cria automaticamente o administrador configurado caso
+ele ainda não exista no banco.
 
+### `security/`
 
-Os arquivos das fotografias serão armazenados na pasta `IMG`. O banco guardará seus metadados e a associação com o veículo.
+Configura o Spring Security e o resource server JWT. Define a chave de
+assinatura, valida emissor e expiração dos tokens, converte o perfil do
+usuário em autoridade e controla quais rotas exigem o papel `ADMIN`.
 
+### `usuario/`
 
-## Pré-requisitos
+Representa os usuários do sistema:
+
+- `model/`: entidade `Usuario` e enum `Perfil` (`ADMIN` ou `CLIENTE`).
+- `repository/`: acesso aos usuários persistidos no banco.
+
+### `veiculo/`
+
+Concentra o catálogo de veículos e suas fotografias:
+
+- `controller/`: endpoints REST de veículos, fotos e tratamento de erros de
+  upload.
+- `dto/`: objetos usados nas requisições e respostas da API.
+- `model/`: entidades `Veiculo`, `FotografiaVeiculo` e o enum de situação.
+- `repository/`: consultas e operações de persistência de veículos e fotos.
+- `service/`: regras de negócio, paginação, CRUD, associação de fotos e
+  limpeza de arquivos após transações.
+- `storage/`: validação, gravação, leitura e exclusão dos arquivos de imagem.
+
+Rotas `GET` do catálogo são públicas. Criação, alteração, exclusão e
+gerenciamento de fotos exigem um token com perfil `ADMIN`.
+
+### `src/main/resources/`
+
+- `application.properties`: configurações comuns, banco, porta, JWT,
+  Flyway e upload.
+- `application-dev.properties`: valores locais do perfil `dev`, incluindo
+  credenciais padrão de desenvolvimento.
+- `db/migration/`: migrações versionadas do Flyway. A migração inicial cria
+  as tabelas `usuarios`, `veiculos` e `fotografias_veiculo`.
+- `static/`: recursos estáticos da aplicação, quando necessários.
+- `templates/`: templates server-side, quando necessários.
+
+### `src/test/`
+
+Contém os testes automatizados. Atualmente há um teste de carregamento do
+contexto da aplicação.
+
+### Diretórios e arquivos da raiz
+
+- `uploads/veiculos/`: diretório externo ao código compilado onde as fotos
+  enviadas são armazenadas. O caminho pode ser alterado por `app.upload.dir`.
+- `img/`: imagens mantidas como arquivos do projeto; não é o diretório padrão
+  usado pelos uploads da API.
+- `pom.xml`: dependências e configuração do build Maven.
+- `mvnw` e `mvnw.cmd`: Maven Wrapper para executar o projeto sem instalar o
+  Maven separadamente.
+- `wrapper/`: configuração usada pelo Maven Wrapper.
+- `target/`: arquivos gerados pelo Maven; não deve ser editado manualmente.
+
+## Banco de dados e configuração
+
+Pré-requisitos:
 
 - JDK 21
 - MySQL 8 em execução
 - Acesso à internet para baixar as dependências
 
-
-Não é necessário instalar Maven separadamente, pois o projeto utiliza Maven Wrapper.
-
-
-## Configuração do banco
-
 Crie o banco no MySQL:
 
 ```sql
 CREATE DATABASE loja_veiculos
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
-
-CREATE USER IF NOT EXISTS 'admin'@'localhost'
-    IDENTIFIED BY 'admin';
-
-ALTER USER 'admin'@'localhost'
-    IDENTIFIED BY 'admin';
-
-GRANT SELECT, INSERT, UPDATE, DELETE,
-      CREATE, ALTER, DROP, INDEX, REFERENCES
-ON loja_veiculos.*
-TO 'admin'@'localhost';
-
-SHOW GRANTS FOR 'admin'@'localhost';
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
 ```
 
-Utilize um usuário com permissões nesse banco, incluindo as necessárias para executar as migrações.
+No perfil padrão `dev`, a aplicação usa:
 
-Configure as variáveis no PowerShell:
+```text
+URL:      jdbc:mysql://localhost:3306/loja_veiculos
+Usuário:  admin
+Senha:    admin
+```
+
+Para outros ambientes, configure as variáveis no PowerShell:
 
 ```powershell
 $env:DB_URL = 'jdbc:mysql://localhost:3306/loja_veiculos'
 $env:DB_USER = 'SEU_USUARIO'
 $env:DB_PASSWORD = 'SUA_SENHA'
+$env:JWT_SECRET = 'CHAVE_BASE64_COM_PELO_MENOS_32_BYTES'
 ```
 
-Variáveis disponíveis:
-
-| Variável | Descrição | Valor padrão |
+| Variável | Finalidade | Padrão |
 |---|---|---|
 | `DB_URL` | Endereço JDBC do banco | `jdbc:mysql://localhost:3306/loja_veiculos` |
-| `DB_USER` | Usuário do banco | Obrigatório |
-| `DB_PASSWORD` | Senha do banco | Obrigatório |
-| `IMG_DIR` | Diretório das fotografias | `./img` |
+| `DB_USER` | Usuário do banco | definido pelo ambiente |
+| `DB_PASSWORD` | Senha do banco | definida pelo ambiente |
+| `JWT_SECRET` | Chave Base64 usada para assinar os tokens | obrigatória fora de `dev` |
+| `app.upload.dir` | Diretório das fotografias | `./uploads/veiculos` |
+| `app.dev.admin.email` | E-mail do administrador de desenvolvimento | `admin@loja.local` |
+| `app.dev.admin.senha` | Senha do administrador de desenvolvimento | `admin` |
 
-As variáveis configuradas dessa forma valem para a sessão atual do terminal. Um arquivo `.env` não é carregado automaticamente.
+O perfil `dev` gera uma chave JWT temporária quando `app.jwt.secret` está
+vazio. Essa configuração é apropriada apenas para desenvolvimento local.
 
 ## Executando
 
@@ -125,40 +192,50 @@ Na raiz do projeto, confira o JDK usado pelo Maven:
 .\mvnw.cmd -v
 ```
 
-Compile:
+Compile e execute os testes:
 
 ```powershell
-.\mvnw.cmd clean compile
+.\mvnw.cmd clean test
 ```
 
-Inicie a aplicação no mesmo terminal em que configurou as variáveis:
+Inicie a aplicação:
 
 ```powershell
 .\mvnw.cmd spring-boot:run
 ```
 
-Endereço local:
+A API ficará disponível em `http://localhost:8080`.
 
-```text
-http://localhost:8080
-```
+O Flyway executa automaticamente as migrações pendentes durante a
+inicialização. Depois que uma migração for aplicada, alterações no schema
+devem ser feitas em um novo arquivo versionado, sem modificar os anteriores.
 
-A inicialização completa deve apresentar uma mensagem semelhante a:
+## API disponível
 
-```text
-Started LojaApiApplication
-```
+### Autenticação
 
-Ainda não existem endpoints de negócio. O Spring Security pode exigir autenticação usando sua configuração inicial; isso não representa a implementação do JWT do projeto.
+- `POST /api/auth/cadastro` — cadastra um cliente.
+- `POST /api/auth/login` — autentica e retorna um token Bearer.
+- `GET /api/usuarios/me` — retorna os dados do usuário autenticado.
 
-## Migrações
+### Veículos
 
-Os scripts ficam em:
+- `GET /api/veiculos` — lista veículos com paginação (`pagina` e `tamanho`).
+- `GET /api/veiculos/{id}` — consulta um veículo.
+- `POST /api/veiculos` — cadastra um veículo (ADMIN).
+- `PUT /api/veiculos/{id}` — atualiza um veículo (ADMIN).
+- `DELETE /api/veiculos/{id}` — exclui um veículo (ADMIN).
 
-```text
-src/main/resources/db/migration
-```
+### Fotografias
 
-O Flyway aplica as migrações pendentes na inicialização.
+- `GET /api/veiculos/{veiculoId}/fotos` — lista as fotos.
+- `POST /api/veiculos/{veiculoId}/fotos` — envia uma foto no campo
+  multipart `arquivo` (ADMIN).
+- `GET /api/veiculos/{veiculoId}/fotos/{fotoId}` — retorna o arquivo.
+- `PUT /api/veiculos/{veiculoId}/fotos/{fotoId}/principal` — define a foto
+  principal (ADMIN).
+- `DELETE /api/veiculos/{veiculoId}/fotos/{fotoId}` — exclui uma foto (ADMIN).
 
-Após aplicar uma migração com sucesso, alterações de estrutura deverão ser feitas em novos arquivos versionados, sem modificar os anteriores.
+As imagens aceitas são JPEG e PNG, com limite de 5 MB e 20 milhões de pixels.
+Os metadados ficam no banco, enquanto o conteúdo é salvo em
+`uploads/veiculos/`.
