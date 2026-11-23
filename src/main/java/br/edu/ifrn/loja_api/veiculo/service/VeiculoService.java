@@ -71,15 +71,24 @@ public class VeiculoService {
     }
 
     @Transactional
-    public VeiculoResponse cadastrar(VeiculoRequest dados) {
+    public VeiculoResponse cadastrar(VeiculoRequest dados, List<MultipartFile> fotos) {
         validarAnos(dados);
+
+        if (fotos.isEmpty() || fotos.stream().anyMatch(MultipartFile::isEmpty)) {
+            throw erro(HttpStatus.BAD_REQUEST, "Informe ao menos uma foto válida.");
+        }
 
         Veiculo veiculo = new Veiculo();
         veiculo.atualizar(dados);
+        veiculo = veiculos.saveAndFlush(veiculo);
 
-        return VeiculoResponse.de(
-                veiculos.saveAndFlush(veiculo)
-        );
+        boolean principal = true;
+        for (MultipartFile arquivo : fotos) {
+            salvarFoto(veiculo, arquivo, principal);
+            principal = false;
+        }
+
+        return VeiculoResponse.de(veiculo);
     }
 
     @Transactional
@@ -139,6 +148,11 @@ public class VeiculoService {
                 .findByVeiculo_IdOrderByPrincipalDescIdAsc(veiculoId)
                 .isEmpty();
 
+        return FotografiaResponse.de(salvarFoto(veiculo, arquivo, primeiraFoto));
+    }
+
+    private FotografiaVeiculo salvarFoto(
+            Veiculo veiculo, MultipartFile arquivo, boolean principal) {
         ArmazenamentoFotos.ArquivoSalvo salvo =
                 armazenamento.salvar(arquivo);
 
@@ -149,11 +163,9 @@ public class VeiculoService {
         foto.setNomeArmazenado(salvo.nome());
         foto.setTipoConteudo(salvo.tipo());
         foto.setTamanhoBytes(salvo.tamanho());
-        foto.setPrincipal(primeiraFoto);
+        foto.setPrincipal(principal);
 
-        return FotografiaResponse.de(
-                fotografias.saveAndFlush(foto)
-        );
+        return fotografias.saveAndFlush(foto);
     }
 
     public ConteudoFoto consultarFoto(

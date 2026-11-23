@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -50,11 +51,12 @@ public class VeiculoController {
         return service.consultar(id);
     }
 
-    @PostMapping
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<VeiculoResponse> cadastrar(
-            @Valid @RequestBody VeiculoRequest dados) {
+            @Valid @RequestPart("dados") VeiculoRequest dados,
+            @RequestPart("fotos") List<MultipartFile> fotos) {
 
-        VeiculoResponse resposta = service.cadastrar(dados);
+        VeiculoResponse resposta = service.cadastrar(dados, fotos);
 
         return ResponseEntity
                 .created(URI.create(

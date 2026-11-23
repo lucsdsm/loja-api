@@ -15,7 +15,7 @@ public class UploadExceptionHandler {
 
         return ProblemDetail.forStatusAndDetail(
                 HttpStatus.PAYLOAD_TOO_LARGE,
-                "O arquivo deve ter no maximo 5 MB."
+                "O limite é de 5 MB por arquivo e 12 MB por envio."
         );
     }
 }
