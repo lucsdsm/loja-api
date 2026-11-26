@@ -70,6 +70,22 @@ public class Usuario {
         return usuario;
     }
 
+    public void atualizar(
+            String nome,
+            String email,
+            Perfil perfil,
+            boolean ativo,
+            String senhaHash) {
+        this.nome = nome.strip();
+        this.email = email.strip().toLowerCase(Locale.ROOT);
+        this.perfil = perfil;
+        this.ativo = ativo;
+
+        if (senhaHash != null) {
+            this.senhaHash = senhaHash;
+        }
+    }
+
     @PrePersist
     private void definirDataCriacao() {
         if (criadoEm == null) {

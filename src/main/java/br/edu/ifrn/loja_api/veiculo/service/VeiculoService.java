@@ -27,12 +27,12 @@ import br.edu.ifrn.loja_api.veiculo.repository.FotografiaRepository;
 import br.edu.ifrn.loja_api.veiculo.repository.VeiculoRepository;
 import br.edu.ifrn.loja_api.veiculo.storage.ArmazenamentoFotos;
 
+/** Mantém os dados do veículo e os arquivos de foto em sincronia. */
 @Service
 @Transactional(readOnly = true)
 public class VeiculoService {
 
-    private static final Logger log =
-            LoggerFactory.getLogger(VeiculoService.class);
+    private static final Logger log = LoggerFactory.getLogger(VeiculoService.class);
 
     private final VeiculoRepository veiculos;
     private final FotografiaRepository fotografias;
@@ -71,7 +71,9 @@ public class VeiculoService {
     }
 
     @Transactional
-    public VeiculoResponse cadastrar(VeiculoRequest dados, List<MultipartFile> fotos) {
+    public VeiculoResponse cadastrar(
+            VeiculoRequest dados,
+            List<MultipartFile> fotos) {
         validarAnos(dados);
 
         if (fotos.isEmpty() || fotos.stream().anyMatch(MultipartFile::isEmpty)) {
@@ -272,6 +274,7 @@ public class VeiculoService {
     }
 
     private void limparUploadSeRollback(String nome) {
+        // O upload ocorre antes do commit; remove o arquivo se a transação falhar.
         TransactionSynchronizationManager.registerSynchronization(
                 new TransactionSynchronization() {
                     @Override
@@ -285,6 +288,7 @@ public class VeiculoService {
     }
 
     private void excluirArquivosAposCommit(List<String> nomes) {
+        // Evita apagar arquivos enquanto a transação ainda pode ser revertida.
         TransactionSynchronizationManager.registerSynchronization(
                 new TransactionSynchronization() {
                     @Override

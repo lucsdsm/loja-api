@@ -1,18 +1,22 @@
 package br.edu.ifrn.loja_api.auth.service;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Locale;
 
 import br.edu.ifrn.loja_api.auth.dto.CadastroRequest;
+import br.edu.ifrn.loja_api.auth.dto.AtualizacaoUsuarioRequest;
 import br.edu.ifrn.loja_api.auth.dto.LoginRequest;
 import br.edu.ifrn.loja_api.auth.dto.UsuarioResponse;
 import br.edu.ifrn.loja_api.usuario.model.Usuario;
 import br.edu.ifrn.loja_api.usuario.repository.UsuarioRepository;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -68,6 +72,55 @@ public class AuthService {
         return UsuarioResponse.de(usuario);
     }
 
+    public List<UsuarioResponse> listarUsuarios() {
+        return repository.findAll(Sort.by("id").descending())
+                .stream()
+                .map(UsuarioResponse::de)
+                .toList();
+    }
+
+    @Transactional
+    public UsuarioResponse atualizarUsuario(
+            Long id,
+            Long usuarioLogadoId,
+            AtualizacaoUsuarioRequest dados) {
+        Usuario usuario = buscarUsuario(id);
+        String email = normalizarEmail(dados.email());
+
+        if (repository.existsByEmailAndIdNot(email, id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "E-mail já cadastrado.");
+        }
+
+        if (id.equals(usuarioLogadoId)
+                && (!dados.ativo() || dados.perfil() != usuario.getPerfil())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Você não pode alterar seu próprio perfil ou status."
+            );
+        }
+
+        String novaSenha = dados.senha();
+        String senhaHash = null;
+        if (novaSenha != null && !novaSenha.isBlank()) {
+            validarTamanhoSenha(novaSenha);
+            senhaHash = passwordEncoder.encode(novaSenha);
+        }
+
+        usuario.atualizar(dados.nome(), email, dados.perfil(), dados.ativo(), senhaHash);
+        return UsuarioResponse.de(repository.saveAndFlush(usuario));
+    }
+
+    @Transactional
+    public void excluirUsuario(Long id, Long usuarioLogadoId) {
+        if (id.equals(usuarioLogadoId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Você não pode excluir sua própria conta."
+            );
+        }
+        repository.delete(buscarUsuario(id));
+    }
+
     public String login(LoginRequest dados) {
         validarTamanhoSenha(dados.senha());
 
@@ -99,6 +152,14 @@ public class AuthService {
                 ));
 
         return UsuarioResponse.de(usuario);
+    }
+
+    private Usuario buscarUsuario(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Usuário não encontrado."
+                ));
     }
 
     private String normalizarEmail(String email) {

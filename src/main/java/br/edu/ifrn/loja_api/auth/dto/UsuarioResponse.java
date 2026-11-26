@@ -7,7 +7,8 @@ public record UsuarioResponse(
         Long id,
         String nome,
         String email,
-        Perfil perfil
+        Perfil perfil,
+        boolean ativo
 ) {
 
     public static UsuarioResponse de(Usuario usuario) {
@@ -15,7 +16,8 @@ public record UsuarioResponse(
                 usuario.getId(),
                 usuario.getNome(),
                 usuario.getEmail(),
-                usuario.getPerfil()
+                usuario.getPerfil(),
+                usuario.isAtivo()
         );
     }
 }

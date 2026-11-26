@@ -20,6 +20,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+/** Guarda as fotos fora do banco e valida o conteúdo antes de gravá-las. */
 @Component
 public class ArmazenamentoFotos {
 
@@ -142,6 +143,7 @@ public class ArmazenamentoFotos {
 
         Path caminho = pasta.resolve(nome).normalize();
 
+        // Confere o caminho final para impedir acesso a arquivos fora da pasta de fotos.
         if (!caminho.getParent().equals(pasta)) {
             throw new IllegalStateException(
                     "Caminho de arquivo invalido."
@@ -193,6 +195,7 @@ public class ArmazenamentoFotos {
                 int largura = leitor.getWidth(0);
                 int altura = leitor.getHeight(0);
 
+                // Evita decodificar imagens com dimensões excessivas.
                 if (largura <= 0
                         || altura <= 0
                         || (long) largura * altura > LIMITE_PIXELS) {
