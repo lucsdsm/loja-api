@@ -16,7 +16,7 @@ public record CadastroRequest(
         String email,
 
         @NotBlank
-        @Size(min = 8, max = 72)
+        @Size(min = 7, max = 72)
         String senha
 
 ) {

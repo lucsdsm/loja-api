@@ -155,7 +155,8 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/veiculos",
                                 "/api/veiculos/**",
-                                "/api/admin/**"
+                                "/api/admin/**",
+                                "/api/test-drives/**"
                         ).hasRole("ADMIN")
 
                         .anyRequest().authenticated()

@@ -31,6 +31,12 @@ loja-api/
 │   │   │   │   └── service/
 │   │   │   ├── config/
 │   │   │   ├── security/
+│   │   │   ├── testdrive/
+│   │   │   │   ├── controller/
+│   │   │   │   ├── dto/
+│   │   │   │   ├── model/
+│   │   │   │   ├── repository/
+│   │   │   │   └── service/
 │   │   │   ├── usuario/
 │   │   │   │   ├── model/
 │   │   │   │   └── repository/
@@ -110,6 +116,25 @@ Concentra o catálogo de veículos e suas fotografias:
 Rotas `GET` do catálogo são públicas. Criação, alteração, exclusão e
 gerenciamento de fotos exigem um token com perfil `ADMIN`.
 
+### `testdrive/`
+
+Implementa a agenda de test-drives:
+
+- `controller/`: endpoints de consulta da agenda, disponibilidade, criação e cancelamento.
+- `dto/`: dados recebidos no agendamento e resposta apresentada ao painel.
+- `model/`: entidade que relaciona cliente, veículo, início e fim do test-drive.
+- `repository/`: consultas de agenda e detecção de intervalos sobrepostos.
+- `service/`: regras de horário, disponibilidade e proteção contra conflitos concorrentes.
+
+Os test-drives duram uma hora e podem começar a cada 30 minutos, de segunda a
+sábado, entre 9h e 16h. O término ocorre até 17h. Apenas veículos com situação
+`DISPONIVEL` e clientes ativos podem ser selecionados.
+
+Antes de salvar, o serviço bloqueia no banco o veículo e o cliente envolvidos.
+Em seguida, verifica sobreposição pelo intervalo `inicio < novoFim` e
+`fim > novoInicio`. Assim, pedidos simultâneos não conseguem reservar o mesmo
+veículo nem o mesmo cliente em horários conflitantes.
+
 ### `src/main/resources/`
 
 - `application.properties`: configurações comuns, banco, porta, JWT,
@@ -117,7 +142,9 @@ gerenciamento de fotos exigem um token com perfil `ADMIN`.
 - `application-dev.properties`: valores locais do perfil `dev`, incluindo
   credenciais padrão de desenvolvimento.
 - `db/migration/`: migrações versionadas do Flyway. A migração inicial cria
-  as tabelas `usuarios`, `veiculos` e `fotografias_veiculo`.
+  as tabelas `usuarios`, `veiculos` e `fotografias_veiculo`. A V2 cria
+  `agendamentos_test_drive`, e a V3 configura a exclusão em cascata dos
+  agendamentos vinculados a usuários ou veículos removidos.
 - `static/`: recursos estáticos da aplicação, quando necessários.
 - `templates/`: templates server-side, quando necessários.
 
@@ -242,3 +269,30 @@ devem ser feitas em um novo arquivo versionado, sem modificar os anteriores.
 As imagens aceitas são JPEG e PNG, com limite de 5 MB e 20 milhões de pixels.
 Os metadados ficam no banco, enquanto o conteúdo é salvo em
 `uploads/veiculos/`.
+
+### Test-drives
+
+Todas as rotas abaixo exigem um token com perfil `ADMIN`.
+
+- `GET /api/test-drives?data=AAAA-MM-DD` — lista os agendamentos da data.
+- `GET /api/test-drives/disponibilidade?veiculoId={id}&data=AAAA-MM-DD` —
+  retorna os horários livres do veículo.
+- `GET /api/test-drives/meus` — lista os agendamentos associados ao usuário
+  autenticado.
+- `POST /api/test-drives` — cria um agendamento.
+- `DELETE /api/test-drives/{id}` — cancela um agendamento.
+
+Exemplo do corpo enviado em `POST /api/test-drives`:
+
+```json
+{
+  "usuarioId": 5,
+  "veiculoId": 12,
+  "inicio": "2026-11-28T10:30:00"
+}
+```
+
+O campo `fim` é calculado pela API. Horários passados, domingos, períodos fora
+do atendimento, veículos indisponíveis e conflitos de veículo ou cliente são
+rejeitados. Conflitos retornam HTTP `409`, e dados de horário inválidos retornam
+HTTP `400`.
