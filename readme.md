@@ -156,6 +156,34 @@ agendamento/cancelamento de test-drives. Os testes unitários usam dependências
 simuladas e não precisam do MySQL. O teste `LojaApiApplicationTests` carrega o
 contexto completo e requer o banco configurado.
 
+  #### Cobertura funcional dos testes
+
+| Classe | Teste | O que verifica |
+|---|---|---|
+| `VeiculoServiceTest` | `cadastraVeiculoComFotoPrincipal` | Cadastra um veículo e marca a primeira fotografia como principal. |
+| `VeiculoServiceTest` | `rejeitaCadastroSemFoto` | Rejeita o cadastro sem fotos com HTTP 400 e não salva o veículo. |
+| `VeiculoServiceTest` | `atualizaVeiculoExistente` | Atualiza os dados e a situação de um veículo existente. |
+| `VeiculoServiceTest` | `rejeitaAnoAlemDoProximoAnoCivil` | Rejeita ano acima do próximo ano civil antes de consultar o repositório. |
+| `VeiculoRequestTest` | `rejeitaCamposObrigatoriosAusentes` | Identifica marca em branco, modelo ausente e ano de fabricação ausente. |
+| `VeiculoControllerTest` | `rejeitaCadastroSemFotos` | Retorna HTTP 400 quando a requisição de cadastro não inclui fotos. |
+| `VeiculoControllerTest` | `recebeAsFotosNaOrdemEnviada` | Entrega as fotos ao serviço na ordem recebida e retorna HTTP 201 com `Location`. |
+| `AuthServiceTest` | `autenticaCredenciaisValidasComEmailNormalizado` | Normaliza o e-mail, valida a senha e retorna o token gerado. |
+| `AuthServiceTest` | `rejeitaSenhaIncorretaSemEmitirToken` | Retorna HTTP 401 para senha incorreta e não gera token. |
+| `SecurityConfigTest` | `convertePerfilAdminEmAutoridadeAdministrativa` | Converte o perfil `ADMIN` do JWT na autoridade `ROLE_ADMIN`. |
+| `SecurityConfigTest` | `clienteNaoRecebeAutoridadeAdministrativa` | Confirma que o perfil `CLIENTE` não recebe `ROLE_ADMIN`. |
+| `PermissoesVeiculoTest` | `clienteNaoPodeExcluirVeiculo` | Bloqueia a exclusão de veículo por cliente com HTTP 403, sem chamar o serviço. |
+| `PermissoesVeiculoTest` | `administradorPodeExcluirVeiculo` | Permite a exclusão por administrador e retorna HTTP 204. |
+| `AgendamentoServiceTest` | `mostraHorarioLivreEEscondeHorarioOcupado` | Mostra horários disponíveis e omite um horário com conflito. |
+| `AgendamentoServiceTest` | `veiculoIndisponivelNaoTemHorariosLivres` | Retorna lista vazia para veículo vendido. |
+| `AgendamentoServiceTest` | `rejeitaAgendamentoEmHorarioOcupado` | Retorna HTTP 409 e não salva um agendamento conflitante. |
+| `AgendamentoServiceTest` | `agendaHorarioLivrePorUmaHora` | Salva um agendamento livre com duração de uma hora. |
+| `AgendamentoServiceTest` | `cancelaAgendamentoExistente` | Exclui um agendamento existente. |
+| `AgendamentoServiceTest` | `rejeitaCancelamentoDeAgendamentoInexistente` | Retorna HTTP 404 e não exclui quando o agendamento não existe. |
+
+Há ainda `LojaApiApplicationTests.contextLoads`, que verifica a inicialização
+do contexto Spring e depende do banco de dados configurado. A tabela descreve
+cenários testados; não representa uma porcentagem de cobertura de código.
+
 ### Diretórios e arquivos da raiz
 
 - `uploads/veiculos/`: diretório externo ao código compilado onde as fotos
