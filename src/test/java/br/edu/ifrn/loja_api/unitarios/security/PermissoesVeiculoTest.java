@@ -1,4 +1,4 @@
-package br.edu.ifrn.loja_api.security;
+package br.edu.ifrn.loja_api.unitarios.security;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +9,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import br.edu.ifrn.loja_api.veiculo.controller.VeiculoController;
+import br.edu.ifrn.loja_api.security.SecurityConfig;
 import br.edu.ifrn.loja_api.veiculo.service.VeiculoService;
 
 import static org.mockito.Mockito.verify;

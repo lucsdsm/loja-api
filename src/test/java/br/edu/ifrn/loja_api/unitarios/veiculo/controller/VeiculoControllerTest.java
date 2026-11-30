@@ -1,4 +1,4 @@
-package br.edu.ifrn.loja_api.veiculo.controller;
+package br.edu.ifrn.loja_api.unitarios.veiculo.controller;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -9,6 +9,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import br.edu.ifrn.loja_api.veiculo.dto.VeiculoRequest;
+import br.edu.ifrn.loja_api.veiculo.controller.VeiculoController;
 import br.edu.ifrn.loja_api.veiculo.dto.VeiculoResponse;
 import br.edu.ifrn.loja_api.veiculo.service.VeiculoService;
 

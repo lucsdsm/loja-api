@@ -1,10 +1,11 @@
-package br.edu.ifrn.loja_api.veiculo.dto;
+package br.edu.ifrn.loja_api.unitarios.veiculo.dto;
 
 import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
 
 import br.edu.ifrn.loja_api.veiculo.model.SituacaoVeiculo;
+import br.edu.ifrn.loja_api.veiculo.dto.VeiculoRequest;
 import jakarta.validation.Validation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

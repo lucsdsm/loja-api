@@ -1,0 +1,181 @@
+package br.edu.ifrn.loja_api.integracao;
+
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import javax.imageio.ImageIO;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.jayway.jsonpath.JsonPath;
+
+import br.edu.ifrn.loja_api.usuario.model.Usuario;
+import br.edu.ifrn.loja_api.usuario.repository.UsuarioRepository;
+import br.edu.ifrn.loja_api.veiculo.dto.VeiculoRequest;
+import br.edu.ifrn.loja_api.veiculo.model.SituacaoVeiculo;
+import br.edu.ifrn.loja_api.veiculo.model.Veiculo;
+import br.edu.ifrn.loja_api.veiculo.repository.VeiculoRepository;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Transactional
+class ApiIntegracaoTest {
+    @TempDir
+    static Path pastaUploads;
+
+    @DynamicPropertySource
+    static void configurarUploads(DynamicPropertyRegistry registry) {
+        registry.add("app.upload.dir", () -> pastaUploads.toString());
+    }
+
+    @Autowired MockMvc mvc;
+    @Autowired UsuarioRepository usuarios;
+    @Autowired VeiculoRepository veiculos;
+    @Autowired PasswordEncoder encoder;
+
+    private Usuario cliente;
+
+    @BeforeEach
+    void prepararUsuarios() {
+        usuarios.saveAndFlush(Usuario.novoAdministrador("Admin", "admin@teste.com", encoder.encode("senha123")));
+        cliente = usuarios.saveAndFlush(Usuario.novoCliente("Cliente", "cliente@teste.com", encoder.encode("senha123")));
+    }
+
+    @Test
+    void cadastraVeiculoComFotografiaEConsultaDadosPersistidos() throws Exception {
+        String token = login("admin@teste.com");
+        var imagem = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
+        var bytes = new ByteArrayOutputStream();
+        ImageIO.write(imagem, "png", bytes);
+        var foto = new MockMultipartFile("fotos", "foto.png", "image/png", bytes.toByteArray());
+        var dados = new MockMultipartFile("dados", "dados.json", "application/json", """
+                {"marca":"Toyota","modelo":"Corolla","anoFabricacao":2023,"anoModelo":2024,
+                 "cor":"Preto","quilometragem":1000,"combustivel":"Flex","transmissao":"Automatica",
+                 "preco":85000.00,"descricao":"Sedan","situacao":"DISPONIVEL"}
+                """.getBytes(StandardCharsets.UTF_8));
+
+        String resposta = mvc.perform(multipart("/api/veiculos").file(dados).file(foto)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.marca").value("Toyota"))
+                .andReturn().getResponse().getContentAsString();
+        int id = JsonPath.read(resposta, "$.id");
+        mvc.perform(get("/api/veiculos/{id}", id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.modelo").value("Corolla"));
+        mvc.perform(get("/api/veiculos/{id}/fotos", id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].principal").value(true));
+        assertEquals("Toyota", veiculos.findById((long) id).orElseThrow().getMarca());
+    }
+
+    @Test
+    void loginGeraJwtAceitoEmEndpointProtegido() throws Exception {
+        String token = login("admin@teste.com");
+        mvc.perform(get("/api/usuarios/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.email").value("admin@teste.com"));
+    }
+
+    @Test
+    void rejeitaAcessoProtegidoSemAutenticacao() throws Exception {
+        mvc.perform(get("/api/usuarios/me")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void rejeitaSegundoAgendamentoNoMesmoHorario() throws Exception {
+        String token = login("admin@teste.com");
+        Veiculo veiculo = criarVeiculo();
+        LocalDateTime inicio = dataFutura().atTime(10, 0);
+        String corpo = corpoAgendamento(veiculo.getId(), inicio);
+
+        mvc.perform(post("/api/test-drives").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.usuarioId").value(cliente.getId()));
+        mvc.perform(post("/api/test-drives").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isConflict());
+        assertFalse(horarios(token, veiculo.getId(), inicio.toLocalDate()).contains("10:00:00"));
+    }
+
+    @Test
+    void cancelarAgendamentoLiberaHorario() throws Exception {
+        String token = login("admin@teste.com");
+        Veiculo veiculo = criarVeiculo();
+        LocalDateTime inicio = dataFutura().atTime(10, 0);
+        String resposta = mvc.perform(post("/api/test-drives").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(corpoAgendamento(veiculo.getId(), inicio)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        int id = JsonPath.read(resposta, "$.id");
+        assertFalse(horarios(token, veiculo.getId(), inicio.toLocalDate()).contains("10:00:00"));
+
+        mvc.perform(delete("/api/test-drives/{id}", id).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+        assertTrue(horarios(token, veiculo.getId(), inicio.toLocalDate()).contains("10:00:00"));
+        mvc.perform(delete("/api/test-drives/{id}", id).header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound());
+    }
+
+    private String login(String email) throws Exception {
+        String resposta = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"senha\":\"senha123\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(resposta, "$.accessToken");
+    }
+
+    private Veiculo criarVeiculo() {
+        Veiculo veiculo = new Veiculo();
+        veiculo.atualizar(new VeiculoRequest("Toyota", "Corolla", (short) 2023, (short) 2024,
+                "Preto", 1000, "Flex", "Automatica", new java.math.BigDecimal("85000.00"),
+                "Sedan", SituacaoVeiculo.DISPONIVEL));
+        return veiculos.saveAndFlush(veiculo);
+    }
+
+    private String corpoAgendamento(Long veiculoId, LocalDateTime inicio) {
+        return "{\"usuarioId\":" + cliente.getId() + ",\"veiculoId\":" + veiculoId
+                + ",\"inicio\":\"" + inicio + "\"}";
+    }
+
+    private List<String> horarios(String token, Long veiculoId, LocalDate data) throws Exception {
+        String resposta = mvc.perform(get("/api/test-drives/disponibilidade")
+                        .param("veiculoId", veiculoId.toString()).param("data", data.toString())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return JsonPath.read(resposta, "$");
+    }
+
+    private LocalDate dataFutura() {
+        LocalDate data = LocalDate.now().plusDays(7);
+        while (data.getDayOfWeek() != DayOfWeek.MONDAY) {
+            data = data.plusDays(1);
+        }
+        return data;
+    }
+}

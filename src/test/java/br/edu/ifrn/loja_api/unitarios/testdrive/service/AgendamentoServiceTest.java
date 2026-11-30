@@ -1,4 +1,4 @@
-package br.edu.ifrn.loja_api.testdrive.service;
+package br.edu.ifrn.loja_api.unitarios.testdrive.service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -12,6 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 import br.edu.ifrn.loja_api.testdrive.dto.AgendamentoRequest;
 import br.edu.ifrn.loja_api.testdrive.model.AgendamentoTestDrive;
 import br.edu.ifrn.loja_api.testdrive.repository.AgendamentoRepository;
+import br.edu.ifrn.loja_api.testdrive.service.AgendamentoService;
 import br.edu.ifrn.loja_api.usuario.model.Usuario;
 import br.edu.ifrn.loja_api.usuario.repository.UsuarioRepository;
 import br.edu.ifrn.loja_api.veiculo.model.SituacaoVeiculo;

@@ -1,4 +1,4 @@
-package br.edu.ifrn.loja_api.auth.service;
+package br.edu.ifrn.loja_api.unitarios.auth.service;
 
 import java.util.Optional;
 
@@ -8,6 +8,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
 import br.edu.ifrn.loja_api.auth.dto.LoginRequest;
+import br.edu.ifrn.loja_api.auth.service.AuthService;
+import br.edu.ifrn.loja_api.auth.service.TokenService;
 import br.edu.ifrn.loja_api.usuario.model.Usuario;
 import br.edu.ifrn.loja_api.usuario.repository.UsuarioRepository;
 

@@ -150,13 +150,16 @@ veículo nem o mesmo cliente em horários conflitantes.
 
 ### `src/test/`
 
-Contém testes com JUnit 5 e Mockito para cadastro e atualização de veículos,
-validação de campos obrigatórios, autenticação, permissões, disponibilidade e
-agendamento/cancelamento de test-drives. Os testes unitários usam dependências
-simuladas e não precisam do MySQL. O teste `LojaApiApplicationTests` carrega o
-contexto completo e requer o banco configurado.
+Contém testes unitários com JUnit 5 e Mockito e testes de integração com Spring
+Boot Test e MockMvc. Os testes de integração usam o perfil `test` e um banco H2
+em memória, isolado do MySQL. O Hibernate cria o esquema para os testes; as
+migrações Flyway específicas de MySQL não são executadas nesse perfil.
 
-  #### Cobertura funcional dos testes
+Os testes unitários ficam em `src/test/java/br/edu/ifrn/loja_api/unitarios/`,
+organizados por funcionalidade. Os testes de integração ficam em
+`src/test/java/br/edu/ifrn/loja_api/integracao/`.
+
+#### Cobertura funcional dos testes
 
 | Classe | Teste | O que verifica |
 |---|---|---|
@@ -181,8 +184,46 @@ contexto completo e requer o banco configurado.
 | `AgendamentoServiceTest` | `rejeitaCancelamentoDeAgendamentoInexistente` | Retorna HTTP 404 e não exclui quando o agendamento não existe. |
 
 Há ainda `LojaApiApplicationTests.contextLoads`, que verifica a inicialização
-do contexto Spring e depende do banco de dados configurado. A tabela descreve
-cenários testados; não representa uma porcentagem de cobertura de código.
+do contexto Spring com o banco H2 de teste. A tabela descreve cenários testados;
+não representa uma porcentagem de cobertura de código.
+
+#### Testes de integração
+
+Os testes de `ApiIntegracaoTest` enviam requisições HTTP pelo MockMvc e utilizam
+as camadas reais de segurança, serviço e persistência. Cada teste reverte suas
+alterações no banco, e as fotos usam um diretório temporário.
+
+| Teste | O que verifica |
+|---|---|
+| `cadastraVeiculoComFotografiaEConsultaDadosPersistidos` | Autentica um administrador, cadastra um veículo com foto e consulta os dados e a foto persistidos. |
+| `loginGeraJwtAceitoEmEndpointProtegido` | Faz login e usa o JWT retornado para consultar o usuário autenticado. |
+| `rejeitaAcessoProtegidoSemAutenticacao` | Confirma que uma rota protegida retorna HTTP 401 sem autenticação. |
+| `rejeitaSegundoAgendamentoNoMesmoHorario` | Salva um agendamento e verifica que outro no mesmo horário retorna HTTP 409. |
+| `cancelarAgendamentoLiberaHorario` | Cancela um agendamento, verifica a liberação do horário e a resposta HTTP 404 para novo cancelamento. |
+
+Para executar os comandos abaixo, abra o PowerShell na raiz do projeto e use
+o JDK 21. A primeira execução pode precisar baixar dependências pela internet.
+
+Execute todos os testes (unitários, integração e carregamento do contexto):
+
+```powershell
+.\mvnw.cmd test
+```
+
+Execute somente os testes unitários:
+
+```powershell
+.\mvnw.cmd '-Dtest=br/edu/ifrn/loja_api/unitarios/**/*Test' test
+```
+
+Execute somente os testes de integração:
+
+```powershell
+.\mvnw.cmd '-Dtest=ApiIntegracaoTest' test
+```
+
+Os resultados detalhados ficam em `target/surefire-reports/`. Para limpar os
+arquivos compilados antes de executar toda a suíte, use `.\mvnw.cmd clean test`.
 
 ### Diretórios e arquivos da raiz
 

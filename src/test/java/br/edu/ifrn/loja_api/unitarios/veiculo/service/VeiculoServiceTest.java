@@ -1,4 +1,4 @@
-package br.edu.ifrn.loja_api.veiculo.service;
+package br.edu.ifrn.loja_api.unitarios.veiculo.service;
 
 import java.math.BigDecimal;
 import java.time.Year;
@@ -19,6 +19,7 @@ import br.edu.ifrn.loja_api.veiculo.model.Veiculo;
 import br.edu.ifrn.loja_api.veiculo.repository.FotografiaRepository;
 import br.edu.ifrn.loja_api.veiculo.repository.VeiculoRepository;
 import br.edu.ifrn.loja_api.veiculo.storage.ArmazenamentoFotos;
+import br.edu.ifrn.loja_api.veiculo.service.VeiculoService;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;

@@ -1,4 +1,4 @@
-package br.edu.ifrn.loja_api.security;
+package br.edu.ifrn.loja_api.unitarios.security;
 
 import java.time.Instant;
 import java.util.List;
@@ -6,6 +6,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.jwt.Jwt;
+import br.edu.ifrn.loja_api.security.SecurityConfig;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
