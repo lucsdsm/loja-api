@@ -170,16 +170,27 @@ contexto da aplicação.
 Pré-requisitos:
 
 - JDK 21
-- MySQL 8 em execução
+- MySQL 8 em execução (ou MariaDB fornecido pelo XAMPP)
 - Acesso à internet para baixar as dependências
 
-Crie o banco no MySQL:
+### Usando o XAMPP
+
+No painel de controle do XAMPP, inicie o módulo **MySQL**. No XAMPP para
+Windows, esse módulo fornece MariaDB. Em seguida, abra o phpMyAdmin em
+`http://localhost/phpmyadmin` e execute os comandos abaixo na aba **SQL**.
+Eles criam o banco e o usuário que o perfil `dev` espera (`admin` / `admin`):
 
 ```sql
-CREATE DATABASE loja_veiculos
+CREATE DATABASE IF NOT EXISTS loja_veiculos
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
+
+CREATE USER IF NOT EXISTS 'admin'@'localhost' IDENTIFIED BY 'admin';
+GRANT ALL PRIVILEGES ON loja_veiculos.* TO 'admin'@'localhost';
 ```
+
+Se o usuário `admin` já existir, confirme que a senha dele é `admin`; se for
+outra, atualize a senha configurada no perfil `dev`.
 
 No perfil padrão `dev`, a aplicação usa:
 
@@ -213,9 +224,13 @@ vazio. Essa configuração é apropriada apenas para desenvolvimento local.
 
 ## Executando
 
-Na raiz do projeto, confira o JDK usado pelo Maven:
+No PowerShell, a partir da raiz do projeto, defina o JDK 21. Ajuste o caminho
+de `JAVA_HOME` para a pasta do JDK instalada na sua máquina:
 
 ```powershell
+$env:JAVA_HOME = 'C:\Program Files\Java\jdk-21.0.12.1'
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
+java -version
 .\mvnw.cmd -v
 ```
 
@@ -225,7 +240,8 @@ Compile e execute os testes:
 .\mvnw.cmd clean test
 ```
 
-Inicie a aplicação:
+Com o MySQL/MariaDB iniciado no XAMPP e o usuário `admin` criado, inicie a
+aplicação. O perfil `dev` é o perfil padrão:
 
 ```powershell
 .\mvnw.cmd spring-boot:run
