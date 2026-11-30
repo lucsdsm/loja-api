@@ -150,8 +150,11 @@ veículo nem o mesmo cliente em horários conflitantes.
 
 ### `src/test/`
 
-Contém os testes automatizados. Atualmente há um teste de carregamento do
-contexto da aplicação.
+Contém testes com JUnit 5 e Mockito para cadastro e atualização de veículos,
+validação de campos obrigatórios, autenticação, permissões, disponibilidade e
+agendamento/cancelamento de test-drives. Os testes unitários usam dependências
+simuladas e não precisam do MySQL. O teste `LojaApiApplicationTests` carrega o
+contexto completo e requer o banco configurado.
 
 ### Diretórios e arquivos da raiz
 

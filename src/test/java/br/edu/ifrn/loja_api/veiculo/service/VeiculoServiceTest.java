@@ -1,0 +1,108 @@
+package br.edu.ifrn.loja_api.veiculo.service;
+
+import java.math.BigDecimal;
+import java.time.Year;
+import java.util.List;
+import java.util.Optional;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+
+import br.edu.ifrn.loja_api.veiculo.dto.VeiculoRequest;
+import br.edu.ifrn.loja_api.veiculo.model.FotografiaVeiculo;
+import br.edu.ifrn.loja_api.veiculo.model.SituacaoVeiculo;
+import br.edu.ifrn.loja_api.veiculo.model.Veiculo;
+import br.edu.ifrn.loja_api.veiculo.repository.FotografiaRepository;
+import br.edu.ifrn.loja_api.veiculo.repository.VeiculoRepository;
+import br.edu.ifrn.loja_api.veiculo.storage.ArmazenamentoFotos;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class VeiculoServiceTest {
+    private final VeiculoRepository veiculos = mock(VeiculoRepository.class);
+    private final FotografiaRepository fotografias = mock(FotografiaRepository.class);
+    private final ArmazenamentoFotos armazenamento = mock(ArmazenamentoFotos.class);
+    private final VeiculoService service = new VeiculoService(veiculos, fotografias, armazenamento);
+
+    @AfterEach
+    void limparSincronizacao() {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    void cadastraVeiculoComFotoPrincipal() {
+        TransactionSynchronizationManager.initSynchronization();
+        MultipartFile arquivo = mock(MultipartFile.class);
+        when(veiculos.saveAndFlush(any(Veiculo.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(armazenamento.salvar(arquivo)).thenReturn(
+                new ArmazenamentoFotos.ArquivoSalvo("foto.png", "image/png", 123));
+        when(fotografias.saveAndFlush(any(FotografiaVeiculo.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var resposta = service.cadastrar(dados(), List.of(arquivo));
+
+        assertEquals("Toyota", resposta.marca());
+        assertEquals(SituacaoVeiculo.DISPONIVEL, resposta.situacao());
+        var captor = org.mockito.ArgumentCaptor.forClass(FotografiaVeiculo.class);
+        verify(fotografias).saveAndFlush(captor.capture());
+        assertTrue(captor.getValue().isPrincipal());
+        assertEquals("foto.png", captor.getValue().getNomeArmazenado());
+    }
+
+    @Test
+    void rejeitaCadastroSemFoto() {
+        ResponseStatusException erro = assertThrows(ResponseStatusException.class,
+                () -> service.cadastrar(dados(), List.of()));
+        assertEquals(HttpStatus.BAD_REQUEST, erro.getStatusCode());
+        verify(veiculos, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void atualizaVeiculoExistente() {
+        Veiculo veiculo = new Veiculo();
+        veiculo.atualizar(dados());
+        when(veiculos.buscarParaAlteracao(7L)).thenReturn(Optional.of(veiculo));
+        VeiculoRequest novosDados = new VeiculoRequest(" Honda ", "Civic", (short) 2022,
+                (short) 2023, "Prata", 10000, "Flex", "Automatico",
+                new BigDecimal("99000.00"), "Sedan", SituacaoVeiculo.VENDIDO);
+
+        var resposta = service.atualizar(7L, novosDados);
+
+        assertEquals("Honda", resposta.marca());
+        assertEquals("Civic", veiculo.getModelo());
+        assertEquals(SituacaoVeiculo.VENDIDO, resposta.situacao());
+        verify(veiculos).flush();
+    }
+
+    @Test
+    void rejeitaAnoAlemDoProximoAnoCivil() {
+        VeiculoRequest invalido = new VeiculoRequest("Toyota", "Corolla",
+                (short) (Year.now().getValue() + 2), (short) 2024, "Preto", 1000,
+                "Flex", "Automatico", new BigDecimal("85000.00"), "Sedan",
+                SituacaoVeiculo.DISPONIVEL);
+
+        ResponseStatusException erro = assertThrows(ResponseStatusException.class,
+                () -> service.atualizar(7L, invalido));
+        assertEquals(HttpStatus.BAD_REQUEST, erro.getStatusCode());
+        verify(veiculos, never()).buscarParaAlteracao(any());
+    }
+
+    private VeiculoRequest dados() {
+        return new VeiculoRequest("Toyota", "Corolla", (short) 2023, (short) 2024,
+                "Preto", 1000, "Flex", "Automatico", new BigDecimal("85000.00"),
+                "Sedan", SituacaoVeiculo.DISPONIVEL);
+    }
+}
