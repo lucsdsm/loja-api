@@ -53,7 +53,8 @@ public class AgendamentoController {
     }
 
     @DeleteMapping("/{id}")
-    public void cancelar(@PathVariable Long id) {
-        service.cancelar(id);
+    public void cancelar(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt, Authentication auth) {
+        boolean admin = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        service.cancelar(id, Long.valueOf(jwt.getSubject()), admin);
     }
 }

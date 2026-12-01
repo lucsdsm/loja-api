@@ -12,6 +12,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Column;
+import org.hibernate.annotations.CreationTimestamp;
 
 @Entity
 @Table(name = "agendamentos_test_drive")
@@ -31,6 +33,10 @@ public class AgendamentoTestDrive {
     private LocalDateTime inicio;
     private LocalDateTime fim;
 
+    @CreationTimestamp
+    @Column(name = "criado_em", nullable = false, updatable = false)
+    private LocalDateTime criadoEm;
+
     protected AgendamentoTestDrive() {}
 
     public AgendamentoTestDrive(Usuario usuario, Veiculo veiculo, LocalDateTime inicio, LocalDateTime fim) {
@@ -45,4 +51,5 @@ public class AgendamentoTestDrive {
     public Veiculo getVeiculo() { return veiculo; }
     public LocalDateTime getInicio() { return inicio; }
     public LocalDateTime getFim() { return fim; }
+    public LocalDateTime getCriadoEm() { return criadoEm; }
 }

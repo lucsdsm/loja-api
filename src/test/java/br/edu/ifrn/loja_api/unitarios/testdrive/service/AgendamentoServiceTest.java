@@ -41,7 +41,7 @@ class AgendamentoServiceTest {
         Veiculo veiculo = veiculo(SituacaoVeiculo.DISPONIVEL);
         when(veiculos.findById(2L)).thenReturn(Optional.of(veiculo));
         LocalDateTime ocupado = data.atTime(10, 0);
-        when(agendamentos.existeConflito(2L, ocupado, ocupado.plusHours(1))).thenReturn(true);
+        when(agendamentos.existeConflito(2L, ocupado, ocupado.plusMinutes(30))).thenReturn(true);
 
         var horarios = service.horariosDisponiveis(2L, data);
 
@@ -62,7 +62,7 @@ class AgendamentoServiceTest {
     void rejeitaAgendamentoEmHorarioOcupado() {
         LocalDateTime inicio = proximaSegunda().atTime(10, 0);
         prepararClienteEVeiculo();
-        when(agendamentos.existeConflito(2L, inicio, inicio.plusHours(1))).thenReturn(true);
+        when(agendamentos.existeConflito(2L, inicio, inicio.plusMinutes(30))).thenReturn(true);
 
         ResponseStatusException erro = assertThrows(ResponseStatusException.class,
                 () -> service.agendar(1L, new AgendamentoRequest(null, 2L, inicio), false));
@@ -72,7 +72,7 @@ class AgendamentoServiceTest {
     }
 
     @Test
-    void agendaHorarioLivrePorUmaHora() {
+    void agendaHorarioLivrePorTrintaMinutos() {
         LocalDateTime inicio = proximaSegunda().atTime(10, 30);
         prepararClienteEVeiculo();
         when(agendamentos.saveAndFlush(any(AgendamentoTestDrive.class)))
@@ -82,22 +82,58 @@ class AgendamentoServiceTest {
 
         assertEquals(1L, resposta.usuarioId());
         assertEquals(2L, resposta.veiculoId());
-        assertEquals(inicio.plusHours(1), resposta.fim());
+        assertEquals(inicio.plusMinutes(30), resposta.fim());
     }
 
     @Test
     void cancelaAgendamentoExistente() {
-        when(agendamentos.existsById(3L)).thenReturn(true);
-        service.cancelar(3L);
-        verify(agendamentos).deleteById(3L);
+        Usuario usuario = mock(Usuario.class);
+        when(usuario.getId()).thenReturn(1L);
+        AgendamentoTestDrive agendamento = new AgendamentoTestDrive(usuario, mock(Veiculo.class), proximaSegunda().atTime(10, 0), proximaSegunda().atTime(10, 30));
+        when(agendamentos.buscarParaCancelamento(3L)).thenReturn(Optional.of(agendamento));
+        service.cancelar(3L, 1L, false);
+        verify(agendamentos).delete(agendamento);
     }
 
     @Test
     void rejeitaCancelamentoDeAgendamentoInexistente() {
         ResponseStatusException erro = assertThrows(ResponseStatusException.class,
-                () -> service.cancelar(3L));
+                () -> service.cancelar(3L, 1L, false));
         assertEquals(HttpStatus.NOT_FOUND, erro.getStatusCode());
-        verify(agendamentos, never()).deleteById(any());
+        verify(agendamentos, never()).delete(any());
+    }
+
+    @Test
+    void rejeitaCancelamentoPassadoOuDeOutroCliente() {
+        Usuario usuario = mock(Usuario.class);
+        when(usuario.getId()).thenReturn(1L);
+        AgendamentoTestDrive passado = new AgendamentoTestDrive(usuario, mock(Veiculo.class),
+                LocalDateTime.now().minusDays(1), LocalDateTime.now().minusDays(1).plusMinutes(30));
+        when(agendamentos.buscarParaCancelamento(3L)).thenReturn(Optional.of(passado));
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class,
+                () -> service.cancelar(3L, 2L, false)).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> service.cancelar(3L, 1L, false)).getStatusCode());
+        verify(agendamentos, never()).delete(any());
+    }
+
+    @Test
+    void rejeitaHorarioPassadoEInicioAposExpediente() {
+        prepararClienteEVeiculo();
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> service.agendar(1L, new AgendamentoRequest(null, 2L, LocalDateTime.now().minusDays(1)), false)).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> service.agendar(1L, new AgendamentoRequest(null, 2L, proximaSegunda().atTime(17, 0)), false)).getStatusCode());
+        verify(agendamentos, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void rejeitaAgendamentoDeVeiculoVendido() {
+        Veiculo veiculo = veiculo(SituacaoVeiculo.VENDIDO);
+        when(veiculos.buscarParaAlteracao(2L)).thenReturn(Optional.of(veiculo));
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
+                () -> service.agendar(1L, new AgendamentoRequest(null, 2L, proximaSegunda().atTime(10, 0)), false)).getStatusCode());
+        verify(agendamentos, never()).saveAndFlush(any());
     }
 
     private void prepararClienteEVeiculo() {

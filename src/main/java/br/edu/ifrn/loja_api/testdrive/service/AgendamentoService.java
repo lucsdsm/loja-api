@@ -22,7 +22,7 @@ import br.edu.ifrn.loja_api.veiculo.model.SituacaoVeiculo;
 
 @Service
 public class AgendamentoService {
-    private static final int DURACAO_MINUTOS = 60;
+    private static final int DURACAO_MINUTOS = 30;
     private final AgendamentoRepository agendamentos;
     private final UsuarioRepository usuarios;
     private final VeiculoRepository veiculos;
@@ -52,7 +52,7 @@ public class AgendamentoService {
             return List.of();
         }
         List<LocalTime> livres = new ArrayList<>();
-        for (LocalTime hora = LocalTime.of(9, 0); !hora.isAfter(LocalTime.of(16, 0)); hora = hora.plusMinutes(30)) {
+        for (LocalTime hora = LocalTime.of(9, 0); !hora.isAfter(LocalTime.of(16, 30)); hora = hora.plusMinutes(30)) {
             LocalDateTime inicio = data.atTime(hora);
             if (data.getDayOfWeek() != DayOfWeek.SUNDAY && !inicio.isBefore(LocalDateTime.now())
                     && !agendamentos.existeConflito(veiculoId, inicio, inicio.plusMinutes(DURACAO_MINUTOS))) {
@@ -93,11 +93,16 @@ public class AgendamentoService {
     }
 
     @Transactional
-    public void cancelar(Long id) {
-        if (!agendamentos.existsById(id)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Agendamento não encontrado.");
+    public void cancelar(Long id, Long usuarioId, boolean admin) {
+        var agendamento = agendamentos.buscarParaCancelamento(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Agendamento não encontrado."));
+        if (!admin && !agendamento.getUsuario().getId().equals(usuarioId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Você não pode cancelar este agendamento.");
         }
-        agendamentos.deleteById(id);
+        if (!agendamento.getInicio().isAfter(LocalDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Somente agendamentos futuros podem ser cancelados.");
+        }
+        agendamentos.delete(agendamento);
     }
 
     private boolean horarioComercial(LocalDateTime horario) {

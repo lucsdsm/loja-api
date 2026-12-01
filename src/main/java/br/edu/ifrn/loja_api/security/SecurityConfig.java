@@ -152,11 +152,12 @@ public class SecurityConfig {
                                 "/api/veiculos/**"
                         ).permitAll()
 
+                        .requestMatchers(HttpMethod.GET, "/api/test-drives").hasRole("ADMIN")
+
                         .requestMatchers(
                                 "/api/veiculos",
                                 "/api/veiculos/**",
-                                "/api/admin/**",
-                                "/api/test-drives/**"
+                                "/api/admin/**"
                         ).hasRole("ADMIN")
 
                         .anyRequest().authenticated()

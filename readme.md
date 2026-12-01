@@ -126,8 +126,8 @@ Implementa a agenda de test-drives:
 - `repository/`: consultas de agenda e detecção de intervalos sobrepostos.
 - `service/`: regras de horário, disponibilidade e proteção contra conflitos concorrentes.
 
-Os test-drives duram uma hora e podem começar a cada 30 minutos, de segunda a
-sábado, entre 9h e 16h. O término ocorre até 17h. Apenas veículos com situação
+Os test-drives duram 30 minutos e podem começar a cada 30 minutos, de segunda a
+sábado, entre 9h e 16h30. O término ocorre até 17h. Apenas veículos com situação
 `DISPONIVEL` e clientes ativos podem ser selecionados.
 
 Antes de salvar, o serviço bloqueia no banco o veículo e o cliente envolvidos.
@@ -179,7 +179,7 @@ organizados por funcionalidade. Os testes de integração ficam em
 | `AgendamentoServiceTest` | `mostraHorarioLivreEEscondeHorarioOcupado` | Mostra horários disponíveis e omite um horário com conflito. |
 | `AgendamentoServiceTest` | `veiculoIndisponivelNaoTemHorariosLivres` | Retorna lista vazia para veículo vendido. |
 | `AgendamentoServiceTest` | `rejeitaAgendamentoEmHorarioOcupado` | Retorna HTTP 409 e não salva um agendamento conflitante. |
-| `AgendamentoServiceTest` | `agendaHorarioLivrePorUmaHora` | Salva um agendamento livre com duração de uma hora. |
+| `AgendamentoServiceTest` | `agendaHorarioLivrePorTrintaMinutos` | Salva um agendamento livre com duração de 30 minutos. |
 | `AgendamentoServiceTest` | `cancelaAgendamentoExistente` | Exclui um agendamento existente. |
 | `AgendamentoServiceTest` | `rejeitaCancelamentoDeAgendamentoInexistente` | Retorna HTTP 404 e não exclui quando o agendamento não existe. |
 
@@ -200,6 +200,11 @@ alterações no banco, e as fotos usam um diretório temporário.
 | `rejeitaAcessoProtegidoSemAutenticacao` | Confirma que uma rota protegida retorna HTTP 401 sem autenticação. |
 | `rejeitaSegundoAgendamentoNoMesmoHorario` | Salva um agendamento e verifica que outro no mesmo horário retorna HTTP 409. |
 | `cancelarAgendamentoLiberaHorario` | Cancela um agendamento, verifica a liberação do horário e a resposta HTTP 404 para novo cancelamento. |
+| `clienteAgendaConsultaECancelaApenasSeuAgendamento` | Verifica acesso de cliente, registro de criação e restrição de cancelamento ao proprietário. |
+| `permiteHorarioSeguinteEOutroVeiculoMasRejeitaSobreposicao` | Verifica horários coincidentes, o próximo intervalo e outro veículo. |
+
+`ConcorrenciaAgendamentoTest` executa duas reservas simultâneas para o mesmo
+veículo e verifica que apenas uma é aceita. Esse teste usa o H2 em memória.
 
 Para executar os comandos abaixo, abra o PowerShell na raiz do projeto e use
 o JDK 21. A primeira execução pode precisar baixar dependências pela internet.
@@ -219,7 +224,7 @@ Execute somente os testes unitários:
 Execute somente os testes de integração:
 
 ```powershell
-.\mvnw.cmd '-Dtest=ApiIntegracaoTest' test
+.\mvnw.cmd '-Dtest=br/edu/ifrn/loja_api/integracao/**/*Test' test
 ```
 
 Os resultados detalhados ficam em `target/surefire-reports/`. Para limpar os
@@ -360,9 +365,11 @@ Os metadados ficam no banco, enquanto o conteúdo é salvo em
 
 ### Test-drives
 
-Todas as rotas abaixo exigem um token com perfil `ADMIN`.
+As rotas exigem autenticação. Clientes podem consultar disponibilidade e seus
+próprios agendamentos, criar reservas e cancelar suas reservas futuras. Somente
+administradores podem consultar a agenda geral ou agendar para outro usuário.
 
-- `GET /api/test-drives?data=AAAA-MM-DD` — lista os agendamentos da data.
+- `GET /api/test-drives?data=AAAA-MM-DD` — lista os agendamentos da data (ADMIN).
 - `GET /api/test-drives/disponibilidade?veiculoId={id}&data=AAAA-MM-DD` —
   retorna os horários livres do veículo.
 - `GET /api/test-drives/meus` — lista os agendamentos associados ao usuário
@@ -384,3 +391,9 @@ O campo `fim` é calculado pela API. Horários passados, domingos, períodos for
 do atendimento, veículos indisponíveis e conflitos de veículo ou cliente são
 rejeitados. Conflitos retornam HTTP `409`, e dados de horário inválidos retornam
 HTTP `400`.
+
+O campo `usuarioId` é opcional: clientes sempre agendam para si, e administradores
+podem informar outro usuário ativo. O horário deve começar em hora cheia ou meia
+hora. O campo `criadoEm` registra quando a reserva foi criada. O cancelamento
+remove uma reserva futura e libera o horário; clientes só cancelam as próprias.
+Reservas criadas antes da mudança mantêm seus horários e duração originais.

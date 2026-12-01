@@ -142,6 +142,57 @@ class ApiIntegracaoTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void clienteAgendaConsultaECancelaApenasSeuAgendamento() throws Exception {
+        Usuario outro = usuarios.saveAndFlush(Usuario.novoCliente("Outro", "outro@teste.com", encoder.encode("senha123")));
+        String token = login("cliente@teste.com");
+        String tokenOutro = login("outro@teste.com");
+        Veiculo veiculo = criarVeiculo();
+        LocalDateTime inicio = dataFutura().atTime(14, 0);
+        String corpo = "{\"usuarioId\":" + outro.getId() + ",\"veiculoId\":" + veiculo.getId()
+                + ",\"inicio\":\"" + inicio + "\"}";
+        String resposta = mvc.perform(post("/api/test-drives").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.usuarioId").value(cliente.getId()))
+                .andExpect(jsonPath("$.criadoEm").exists()).andReturn().getResponse().getContentAsString();
+        int id = JsonPath.read(resposta, "$.id");
+        assertEquals(inicio.plusMinutes(30), LocalDateTime.parse(JsonPath.read(resposta, "$.fim")));
+        mvc.perform(get("/api/test-drives/meus").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id));
+        mvc.perform(get("/api/test-drives").param("data", inicio.toLocalDate().toString())
+                        .header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/test-drives/{id}", id).header("Authorization", "Bearer " + tokenOutro))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/test-drives/{id}", id).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+        assertTrue(horarios(token, veiculo.getId(), inicio.toLocalDate()).contains("14:00:00"));
+    }
+
+    @Test
+    void permiteHorarioSeguinteEOutroVeiculoMasRejeitaSobreposicao() throws Exception {
+        String primeiro = login("cliente@teste.com");
+        usuarios.saveAndFlush(Usuario.novoCliente("Outro", "outro@teste.com", encoder.encode("senha123")));
+        String segundo = login("outro@teste.com");
+        Veiculo carro = criarVeiculo();
+        Veiculo outroCarro = criarVeiculo();
+        LocalDateTime inicio = dataFutura().atTime(14, 0);
+        mvc.perform(post("/api/test-drives").header("Authorization", "Bearer " + primeiro)
+                .contentType(MediaType.APPLICATION_JSON).content(corpoAgendamento(carro.getId(), inicio)))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/test-drives").header("Authorization", "Bearer " + segundo)
+                .contentType(MediaType.APPLICATION_JSON).content(corpoAgendamento(carro.getId(), inicio)))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/test-drives").header("Authorization", "Bearer " + segundo)
+                .contentType(MediaType.APPLICATION_JSON).content(corpoAgendamento(carro.getId(), inicio.plusMinutes(15))))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/test-drives").header("Authorization", "Bearer " + segundo)
+                .contentType(MediaType.APPLICATION_JSON).content(corpoAgendamento(outroCarro.getId(), inicio)))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/test-drives").header("Authorization", "Bearer " + segundo)
+                .contentType(MediaType.APPLICATION_JSON).content(corpoAgendamento(carro.getId(), inicio.plusMinutes(30))))
+                .andExpect(status().isOk());
+    }
+
     private String login(String email) throws Exception {
         String resposta = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"" + email + "\",\"senha\":\"senha123\"}"))

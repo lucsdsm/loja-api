@@ -2,14 +2,21 @@ package br.edu.ifrn.loja_api.testdrive.repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.repository.query.Param;
+import jakarta.persistence.LockModeType;
 
 import br.edu.ifrn.loja_api.testdrive.model.AgendamentoTestDrive;
 
 public interface AgendamentoRepository extends JpaRepository<AgendamentoTestDrive, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from AgendamentoTestDrive a where a.id = :id")
+    Optional<AgendamentoTestDrive> buscarParaCancelamento(@Param("id") Long id);
+
     @Query("""
             select count(a) > 0 from AgendamentoTestDrive a
             where a.veiculo.id = :veiculoId
