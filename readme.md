@@ -340,7 +340,8 @@ devem ser feitas em um novo arquivo versionado, sem modificar os anteriores.
 
 ### Veículos
 
-- `GET /api/veiculos` — lista veículos com paginação (`pagina` e `tamanho`).
+- `GET /api/veiculos` — lista somente veículos disponíveis, com paginação (`pagina` e `tamanho`). Aceita os filtros opcionais `busca` (marca ou modelo), `precoMin`, `precoMax`, `anoMin` e `anoMax`; os limites são inclusivos e o ano se refere ao ano-modelo.
+- `GET /api/admin/veiculos` — lista veículos de todas as situações, com paginação (ADMIN).
 - `GET /api/veiculos/{id}` — consulta um veículo.
 - `POST /api/veiculos` — cadastra um veículo (ADMIN) via `multipart/form-data`.
   Envie o JSON do veículo na parte `dados` com tipo `application/json` e ao menos

@@ -1,6 +1,7 @@
 package br.edu.ifrn.loja_api.veiculo.controller;
 
 import java.net.URI;
+import java.math.BigDecimal;
 import java.util.List;
 
 import jakarta.validation.Valid;
@@ -39,9 +40,14 @@ public class VeiculoController {
     @GetMapping
     public Page<VeiculoResponse> listar(
             @RequestParam(defaultValue = "0") int pagina,
-            @RequestParam(defaultValue = "10") int tamanho) {
+            @RequestParam(defaultValue = "10") int tamanho,
+            @RequestParam(required = false) String busca,
+            @RequestParam(required = false) BigDecimal precoMin,
+            @RequestParam(required = false) BigDecimal precoMax,
+            @RequestParam(required = false) Integer anoMin,
+            @RequestParam(required = false) Integer anoMax) {
 
-        return service.listar(pagina, tamanho);
+        return service.listar(pagina, tamanho, busca, precoMin, precoMax, anoMin, anoMax);
     }
 
     @GetMapping("/{id}")

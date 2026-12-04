@@ -1,7 +1,9 @@
 package br.edu.ifrn.loja_api.veiculo.service;
 
 import java.time.Year;
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Locale;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,7 +50,24 @@ public class VeiculoService {
         this.armazenamento = armazenamento;
     }
 
-    public Page<VeiculoResponse> listar(int pagina, int tamanho) {
+    public Page<VeiculoResponse> listar(int pagina, int tamanho, String busca,
+            BigDecimal precoMin, BigDecimal precoMax, Integer anoMin, Integer anoMax) {
+        if ((precoMin != null && precoMin.signum() < 0) || (precoMax != null && precoMax.signum() < 0)
+                || (precoMin != null && precoMax != null && precoMin.compareTo(precoMax) > 0)
+                || (anoMin != null && anoMin < 1886) || (anoMax != null && anoMax < 1886)
+                || (anoMin != null && anoMax != null && anoMin > anoMax)) {
+            throw erro(HttpStatus.BAD_REQUEST, "Faixa de preço ou ano inválida.");
+        }
+        String termo = busca == null || busca.isBlank() ? null : busca.trim().toLowerCase(Locale.ROOT);
+        return veiculos.buscarDisponiveis(termo, precoMin, precoMax, anoMin, anoMax, paginacao(pagina, tamanho))
+                .map(VeiculoResponse::de);
+    }
+
+    public Page<VeiculoResponse> listarTodos(int pagina, int tamanho) {
+        return veiculos.findAll(paginacao(pagina, tamanho)).map(VeiculoResponse::de);
+    }
+
+    private PageRequest paginacao(int pagina, int tamanho) {
         if (pagina < 0 || tamanho < 1 || tamanho > 100) {
             throw erro(
                     HttpStatus.BAD_REQUEST,
@@ -56,14 +75,12 @@ public class VeiculoService {
             );
         }
 
-        PageRequest paginacao = PageRequest.of(
+        return PageRequest.of(
                 pagina,
                 tamanho,
                 Sort.by("id").descending()
         );
 
-        return veiculos.findAll(paginacao)
-                .map(VeiculoResponse::de);
     }
 
     public VeiculoResponse consultar(Long id) {

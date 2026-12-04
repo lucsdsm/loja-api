@@ -109,6 +109,35 @@ class ApiIntegracaoTest {
     }
 
     @Test
+    void filtraCatalogoPublicoEPreservaListagemAdministrativa() throws Exception {
+        criarVeiculo();
+        Veiculo vendido = new Veiculo();
+        vendido.atualizar(new VeiculoRequest("Toyota", "Yaris", (short) 2022, (short) 2023,
+                "Preto", 1000, "Flex", "Automatica", new java.math.BigDecimal("70000"),
+                "Sedan", SituacaoVeiculo.VENDIDO));
+        veiculos.saveAndFlush(vendido);
+
+        mvc.perform(get("/api/veiculos").param("busca", "cOrOlLa")
+                        .param("precoMin", "85000").param("precoMax", "85000")
+                        .param("anoMin", "2024").param("anoMax", "2024"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].modelo").value("Corolla"));
+        mvc.perform(get("/api/veiculos").param("busca", "TOYOTA"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
+        mvc.perform(get("/api/veiculos").param("precoMax", "84000"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(get("/api/veiculos").param("anoMax", "2023"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(get("/api/veiculos").param("precoMin", "100").param("precoMax", "10"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/admin/veiculos")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/veiculos").header("Authorization", "Bearer " + login("cliente@teste.com")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/veiculos").header("Authorization", "Bearer " + login("admin@teste.com")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(2));
+    }
+
+    @Test
     void rejeitaSegundoAgendamentoNoMesmoHorario() throws Exception {
         String token = login("admin@teste.com");
         Veiculo veiculo = criarVeiculo();
