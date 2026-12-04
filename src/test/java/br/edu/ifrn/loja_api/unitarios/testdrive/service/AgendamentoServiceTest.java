@@ -11,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import br.edu.ifrn.loja_api.testdrive.dto.AgendamentoRequest;
 import br.edu.ifrn.loja_api.testdrive.model.AgendamentoTestDrive;
+import br.edu.ifrn.loja_api.testdrive.model.SituacaoAgendamento;
 import br.edu.ifrn.loja_api.testdrive.repository.AgendamentoRepository;
 import br.edu.ifrn.loja_api.testdrive.service.AgendamentoService;
 import br.edu.ifrn.loja_api.usuario.model.Usuario;
@@ -92,7 +93,8 @@ class AgendamentoServiceTest {
         AgendamentoTestDrive agendamento = new AgendamentoTestDrive(usuario, mock(Veiculo.class), proximaSegunda().atTime(10, 0), proximaSegunda().atTime(10, 30));
         when(agendamentos.buscarParaCancelamento(3L)).thenReturn(Optional.of(agendamento));
         service.cancelar(3L, 1L, false);
-        verify(agendamentos).delete(agendamento);
+        assertEquals(SituacaoAgendamento.CANCELADO, agendamento.getSituacao());
+        verify(agendamentos, never()).delete(agendamento);
     }
 
     @Test

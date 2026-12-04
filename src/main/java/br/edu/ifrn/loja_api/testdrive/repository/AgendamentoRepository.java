@@ -17,6 +17,7 @@ public interface AgendamentoRepository extends JpaRepository<AgendamentoTestDriv
     @Query("""
             select count(a) > 0 from AgendamentoTestDrive a
             where a.veiculo.id = :veiculoId
+              and a.situacao = br.edu.ifrn.loja_api.testdrive.model.SituacaoAgendamento.CONFIRMADO
               and a.inicio < :fim and a.fim > :inicio
             """)
     boolean existeConflito(@Param("veiculoId") Long veiculoId,
@@ -26,6 +27,7 @@ public interface AgendamentoRepository extends JpaRepository<AgendamentoTestDriv
     @Query("""
             select count(a) > 0 from AgendamentoTestDrive a
             where a.usuario.id = :usuarioId
+              and a.situacao = br.edu.ifrn.loja_api.testdrive.model.SituacaoAgendamento.CONFIRMADO
               and a.inicio < :fim and a.fim > :inicio
             """)
     boolean existeConflitoUsuario(@Param("usuarioId") Long usuarioId,

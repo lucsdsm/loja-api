@@ -15,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 import br.edu.ifrn.loja_api.testdrive.dto.AgendamentoRequest;
 import br.edu.ifrn.loja_api.testdrive.dto.AgendamentoResponse;
 import br.edu.ifrn.loja_api.testdrive.model.AgendamentoTestDrive;
+import br.edu.ifrn.loja_api.testdrive.model.SituacaoAgendamento;
 import br.edu.ifrn.loja_api.testdrive.repository.AgendamentoRepository;
 import br.edu.ifrn.loja_api.usuario.repository.UsuarioRepository;
 import br.edu.ifrn.loja_api.veiculo.repository.VeiculoRepository;
@@ -34,10 +35,11 @@ public class AgendamentoService {
         this.veiculos = veiculos;
     }
 
-    public List<AgendamentoResponse> listar(LocalDate data) {
+    public List<AgendamentoResponse> listar(LocalDate data, Long veiculoId) {
         LocalDateTime inicio = data.atStartOfDay();
         return agendamentos.listarNoPeriodo(inicio, inicio.plusDays(1))
-                .stream().map(AgendamentoResponse::de).toList();
+                .stream().filter(a -> veiculoId == null || a.getVeiculo().getId().equals(veiculoId))
+                .map(AgendamentoResponse::de).toList();
     }
 
     public List<AgendamentoResponse> listarDoUsuario(Long usuarioId) {
@@ -99,10 +101,27 @@ public class AgendamentoService {
         if (!admin && !agendamento.getUsuario().getId().equals(usuarioId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Você não pode cancelar este agendamento.");
         }
+        if (agendamento.getSituacao() != SituacaoAgendamento.CONFIRMADO) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Somente agendamentos confirmados podem ser cancelados.");
+        }
         if (!agendamento.getInicio().isAfter(LocalDateTime.now())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Somente agendamentos futuros podem ser cancelados.");
         }
-        agendamentos.delete(agendamento);
+        agendamento.cancelar();
+    }
+
+    @Transactional
+    public AgendamentoResponse realizar(Long id) {
+        var agendamento = agendamentos.buscarParaCancelamento(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Agendamento não encontrado."));
+        if (agendamento.getSituacao() != SituacaoAgendamento.CONFIRMADO) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Somente agendamentos confirmados podem ser realizados.");
+        }
+        if (agendamento.getFim().isAfter(LocalDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O test-drive ainda não terminou.");
+        }
+        agendamento.realizar();
+        return AgendamentoResponse.de(agendamento);
     }
 
     private boolean horarioComercial(LocalDateTime horario) {

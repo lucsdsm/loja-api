@@ -12,8 +12,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Column;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "agendamentos_test_drive")
@@ -32,6 +36,11 @@ public class AgendamentoTestDrive {
 
     private LocalDateTime inicio;
     private LocalDateTime fim;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(nullable = false, length = 20)
+    private SituacaoAgendamento situacao = SituacaoAgendamento.CONFIRMADO;
 
     @CreationTimestamp
     @Column(name = "criado_em", nullable = false, updatable = false)
@@ -52,4 +61,7 @@ public class AgendamentoTestDrive {
     public LocalDateTime getInicio() { return inicio; }
     public LocalDateTime getFim() { return fim; }
     public LocalDateTime getCriadoEm() { return criadoEm; }
+    public SituacaoAgendamento getSituacao() { return situacao; }
+    public void cancelar() { situacao = SituacaoAgendamento.CANCELADO; }
+    public void realizar() { situacao = SituacaoAgendamento.REALIZADO; }
 }

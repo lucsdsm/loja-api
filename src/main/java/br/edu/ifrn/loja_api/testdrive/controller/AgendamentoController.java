@@ -30,8 +30,9 @@ public class AgendamentoController {
     public AgendamentoController(AgendamentoService service) { this.service = service; }
 
     @GetMapping
-    public List<AgendamentoResponse> listar(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data) {
-        return service.listar(data);
+    public List<AgendamentoResponse> listar(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data,
+            @RequestParam(required = false) Long veiculoId) {
+        return service.listar(data, veiculoId);
     }
 
     @GetMapping("/disponibilidade")
@@ -56,5 +57,10 @@ public class AgendamentoController {
     public void cancelar(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt, Authentication auth) {
         boolean admin = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
         service.cancelar(id, Long.valueOf(jwt.getSubject()), admin);
+    }
+
+    @PostMapping("/{id}/realizar")
+    public AgendamentoResponse realizar(@PathVariable Long id) {
+        return service.realizar(id);
     }
 }

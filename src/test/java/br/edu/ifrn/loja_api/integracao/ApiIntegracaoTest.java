@@ -36,6 +36,8 @@ import br.edu.ifrn.loja_api.veiculo.dto.VeiculoRequest;
 import br.edu.ifrn.loja_api.veiculo.model.SituacaoVeiculo;
 import br.edu.ifrn.loja_api.veiculo.model.Veiculo;
 import br.edu.ifrn.loja_api.veiculo.repository.VeiculoRepository;
+import br.edu.ifrn.loja_api.testdrive.model.AgendamentoTestDrive;
+import br.edu.ifrn.loja_api.testdrive.repository.AgendamentoRepository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -64,6 +66,7 @@ class ApiIntegracaoTest {
     @Autowired MockMvc mvc;
     @Autowired UsuarioRepository usuarios;
     @Autowired VeiculoRepository veiculos;
+    @Autowired AgendamentoRepository agendamentos;
     @Autowired PasswordEncoder encoder;
 
     private Usuario cliente;
@@ -216,11 +219,44 @@ class ApiIntegracaoTest {
         int id = JsonPath.read(resposta, "$.id");
         assertFalse(horarios(token, veiculo.getId(), inicio.toLocalDate()).contains("10:00:00"));
 
+        mvc.perform(post("/api/test-drives/{id}/realizar", id).header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest());
+
         mvc.perform(delete("/api/test-drives/{id}", id).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
         assertTrue(horarios(token, veiculo.getId(), inicio.toLocalDate()).contains("10:00:00"));
         mvc.perform(delete("/api/test-drives/{id}", id).header("Authorization", "Bearer " + token))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/test-drives/{id}/realizar", id).header("Authorization", "Bearer " + token))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/api/test-drives").param("data", inicio.toLocalDate().toString())
+                        .param("veiculoId", veiculo.getId().toString()).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].situacao").value("CANCELADO"));
+        mvc.perform(post("/api/test-drives").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(corpoAgendamento(veiculo.getId(), inicio)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.situacao").value("CONFIRMADO"));
+    }
+
+    @Test
+    void apenasAdminPodeMarcarTestDrivePassadoComoRealizadoEFiltrarVeiculo() throws Exception {
+        Veiculo veiculo = criarVeiculo();
+        Veiculo outro = criarVeiculo();
+        LocalDateTime inicio = LocalDate.now().minusDays(2).atTime(10, 0);
+        var registro = agendamentos.saveAndFlush(new AgendamentoTestDrive(cliente, veiculo, inicio, inicio.plusMinutes(30)));
+        agendamentos.saveAndFlush(new AgendamentoTestDrive(cliente, outro, inicio, inicio.plusMinutes(30)));
+        String admin = login("admin@teste.com");
+        String clienteToken = login("cliente@teste.com");
+        mvc.perform(post("/api/test-drives/{id}/realizar", registro.getId())
+                        .header("Authorization", "Bearer " + clienteToken)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/test-drives/{id}/realizar", registro.getId())
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.situacao").value("REALIZADO"));
+        mvc.perform(get("/api/test-drives").param("data", inicio.toLocalDate().toString())
+                        .param("veiculoId", veiculo.getId().toString()).header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].situacao").value("REALIZADO"));
+        mvc.perform(post("/api/test-drives/{id}/realizar", registro.getId())
+                        .header("Authorization", "Bearer " + admin)).andExpect(status().isConflict());
     }
 
     @Test

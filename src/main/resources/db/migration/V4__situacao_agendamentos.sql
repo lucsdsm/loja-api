@@ -1,0 +1,2 @@
+ALTER TABLE agendamentos_test_drive
+    ADD COLUMN situacao VARCHAR(20) NOT NULL DEFAULT 'CONFIRMADO';

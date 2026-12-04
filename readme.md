@@ -144,7 +144,7 @@ veículo nem o mesmo cliente em horários conflitantes.
 - `db/migration/`: migrações versionadas do Flyway. A migração inicial cria
   as tabelas `usuarios`, `veiculos` e `fotografias_veiculo`. A V2 cria
   `agendamentos_test_drive`, e a V3 configura a exclusão em cascata dos
-  agendamentos vinculados a usuários ou veículos removidos.
+  agendamentos vinculados a usuários ou veículos removidos. A V4 adiciona a situação dos agendamentos existentes como `CONFIRMADO`.
 - `static/`: recursos estáticos da aplicação, quando necessários.
 - `templates/`: templates server-side, quando necessários.
 
@@ -180,7 +180,7 @@ organizados por funcionalidade. Os testes de integração ficam em
 | `AgendamentoServiceTest` | `veiculoIndisponivelNaoTemHorariosLivres` | Retorna lista vazia para veículo vendido. |
 | `AgendamentoServiceTest` | `rejeitaAgendamentoEmHorarioOcupado` | Retorna HTTP 409 e não salva um agendamento conflitante. |
 | `AgendamentoServiceTest` | `agendaHorarioLivrePorTrintaMinutos` | Salva um agendamento livre com duração de 30 minutos. |
-| `AgendamentoServiceTest` | `cancelaAgendamentoExistente` | Exclui um agendamento existente. |
+| `AgendamentoServiceTest` | `cancelaAgendamentoExistente` | Marca o agendamento como cancelado. |
 | `AgendamentoServiceTest` | `rejeitaCancelamentoDeAgendamentoInexistente` | Retorna HTTP 404 e não exclui quando o agendamento não existe. |
 
 Há ainda `LojaApiApplicationTests.contextLoads`, que verifica a inicialização
@@ -199,7 +199,7 @@ alterações no banco, e as fotos usam um diretório temporário.
 | `loginGeraJwtAceitoEmEndpointProtegido` | Faz login e usa o JWT retornado para consultar o usuário autenticado. |
 | `rejeitaAcessoProtegidoSemAutenticacao` | Confirma que uma rota protegida retorna HTTP 401 sem autenticação. |
 | `rejeitaSegundoAgendamentoNoMesmoHorario` | Salva um agendamento e verifica que outro no mesmo horário retorna HTTP 409. |
-| `cancelarAgendamentoLiberaHorario` | Cancela um agendamento, verifica a liberação do horário e a resposta HTTP 404 para novo cancelamento. |
+| `cancelarAgendamentoLiberaHorario` | Cancela um agendamento, verifica o histórico, a liberação do horário e a resposta HTTP 409 para novo cancelamento. |
 | `clienteAgendaConsultaECancelaApenasSeuAgendamento` | Verifica acesso de cliente, registro de criação e restrição de cancelamento ao proprietário. |
 | `permiteHorarioSeguinteEOutroVeiculoMasRejeitaSobreposicao` | Verifica horários coincidentes, o próximo intervalo e outro veículo. |
 
@@ -370,13 +370,14 @@ As rotas exigem autenticação. Clientes podem consultar disponibilidade e seus
 próprios agendamentos, criar reservas e cancelar suas reservas futuras. Somente
 administradores podem consultar a agenda geral ou agendar para outro usuário.
 
-- `GET /api/test-drives?data=AAAA-MM-DD` — lista os agendamentos da data (ADMIN).
+- `GET /api/test-drives?data=AAAA-MM-DD&veiculoId={id}` — lista os agendamentos da data, com filtro opcional por veículo (ADMIN).
 - `GET /api/test-drives/disponibilidade?veiculoId={id}&data=AAAA-MM-DD` —
   retorna os horários livres do veículo.
 - `GET /api/test-drives/meus` — lista os agendamentos associados ao usuário
   autenticado.
 - `POST /api/test-drives` — cria um agendamento.
 - `DELETE /api/test-drives/{id}` — cancela um agendamento.
+- `POST /api/test-drives/{id}/realizar` — marca como realizado um test-drive confirmado e já terminado (ADMIN).
 
 Exemplo do corpo enviado em `POST /api/test-drives`:
 
@@ -396,5 +397,6 @@ HTTP `400`.
 O campo `usuarioId` é opcional: clientes sempre agendam para si, e administradores
 podem informar outro usuário ativo. O horário deve começar em hora cheia ou meia
 hora. O campo `criadoEm` registra quando a reserva foi criada. O cancelamento
-remove uma reserva futura e libera o horário; clientes só cancelam as próprias.
+marca uma reserva futura como `CANCELADO` e libera o horário; clientes só cancelam as próprias.
+O histórico inclui as situações `CONFIRMADO`, `CANCELADO` e `REALIZADO`.
 Reservas criadas antes da mudança mantêm seus horários e duração originais.
