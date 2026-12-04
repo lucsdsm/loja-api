@@ -128,22 +128,8 @@ public class VeiculoService {
     @Transactional
     public void excluir(Long id) {
         Veiculo veiculo = bloquear(id);
-
-        List<FotografiaVeiculo> fotos =
-                fotografias
-                        .findByVeiculo_IdOrderByPrincipalDescIdAsc(id);
-
-        List<String> nomes = fotos.stream()
-                .map(FotografiaVeiculo::getNomeArmazenado)
-                .toList();
-
-        fotografias.deleteAll(fotos);
-        fotografias.flush();
-
-        veiculos.delete(veiculo);
+        veiculo.desativar();
         veiculos.flush();
-
-        excluirArquivosAposCommit(nomes);
     }
 
     public List<FotografiaResponse> listarFotos(Long veiculoId) {

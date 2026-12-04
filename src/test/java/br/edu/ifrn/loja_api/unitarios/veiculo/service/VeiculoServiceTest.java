@@ -89,6 +89,21 @@ class VeiculoServiceTest {
     }
 
     @Test
+    void desativaVeiculoSemApagarDadosOuArquivos() {
+        Veiculo veiculo = new Veiculo();
+        veiculo.atualizar(dados());
+        when(veiculos.buscarParaAlteracao(7L)).thenReturn(Optional.of(veiculo));
+
+        service.excluir(7L);
+
+        assertEquals(SituacaoVeiculo.INATIVO, veiculo.getSituacao());
+        verify(veiculos).flush();
+        verify(veiculos, never()).delete(any());
+        verify(fotografias, never()).deleteAll(any(Iterable.class));
+        verify(armazenamento, never()).excluir(any());
+    }
+
+    @Test
     void rejeitaAnoAlemDoProximoAnoCivil() {
         VeiculoRequest invalido = new VeiculoRequest("Toyota", "Corolla",
                 (short) (Year.now().getValue() + 2), (short) 2024, "Preto", 1000,

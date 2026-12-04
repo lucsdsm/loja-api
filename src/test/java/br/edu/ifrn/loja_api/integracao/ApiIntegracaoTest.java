@@ -46,6 +46,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -100,6 +101,50 @@ class ApiIntegracaoTest {
         mvc.perform(get("/api/veiculos/{id}/fotos", id)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].principal").value(true));
         assertEquals("Toyota", veiculos.findById((long) id).orElseThrow().getMarca());
+    }
+
+    @Test
+    void exclusaoLogicaPreservaFotosEAgendamentosEPermiteReativacao() throws Exception {
+        String admin = login("admin@teste.com");
+        var imagem = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
+        var bytes = new ByteArrayOutputStream();
+        ImageIO.write(imagem, "png", bytes);
+        String json = """
+                {"marca":"Toyota","modelo":"Corolla","anoFabricacao":2023,"anoModelo":2024,
+                 "cor":"Preto","quilometragem":1000,"combustivel":"Flex","transmissao":"Automatica",
+                 "preco":85000.00,"descricao":"Sedan","situacao":"DISPONIVEL"}
+                """;
+        var foto = new MockMultipartFile("fotos", "foto.png", "image/png", bytes.toByteArray());
+        var dados = new MockMultipartFile("dados", "dados.json", "application/json", json.getBytes(StandardCharsets.UTF_8));
+        String resposta = mvc.perform(multipart("/api/veiculos").file(dados).file(foto)
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        int id = JsonPath.read(resposta, "$.id");
+        String fotos = mvc.perform(get("/api/veiculos/{id}/fotos", id)).andReturn().getResponse().getContentAsString();
+        int fotoId = JsonPath.read(fotos, "$[0].id");
+        LocalDateTime inicio = dataFutura().atTime(10, 0);
+        String reserva = corpoAgendamento((long) id, inicio);
+        mvc.perform(post("/api/test-drives").header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(reserva)).andExpect(status().isOk());
+
+        mvc.perform(delete("/api/veiculos/{id}", id).header("Authorization", "Bearer " + admin))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/veiculos")).andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(get("/api/admin/veiculos").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].situacao").value("INATIVO"));
+        mvc.perform(get("/api/veiculos/{id}/fotos/{fotoId}", id, fotoId))
+                .andExpect(status().isOk()).andExpect(content().bytes(bytes.toByteArray()));
+        mvc.perform(get("/api/test-drives").param("data", inicio.toLocalDate().toString())
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].situacao").value("CONFIRMADO"));
+        mvc.perform(post("/api/test-drives").header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(corpoAgendamento((long) id, inicio.plusHours(1))))
+                .andExpect(status().isConflict());
+
+        mvc.perform(put("/api/veiculos/{id}", id).header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.situacao").value("DISPONIVEL"));
+        mvc.perform(get("/api/veiculos")).andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
     }
 
     @Test

@@ -129,6 +129,10 @@ public class Veiculo {
         return situacao;
     }
 
+    public void desativar() {
+        situacao = SituacaoVeiculo.INATIVO;
+    }
+
     public LocalDateTime getCriadoEm() {
         return criadoEm;
     }

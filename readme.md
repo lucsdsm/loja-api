@@ -348,7 +348,7 @@ devem ser feitas em um novo arquivo versionado, sem modificar os anteriores.
   uma foto JPEG, PNG ou WebP na parte `fotos` (repita o campo para várias fotos).
   A primeira foto é a principal. O limite é de 5 MB por arquivo e 12 MB por requisição.
 - `PUT /api/veiculos/{id}` — atualiza um veículo (ADMIN).
-- `DELETE /api/veiculos/{id}` — exclui um veículo (ADMIN).
+- `DELETE /api/veiculos/{id}` — desativa o veículo logicamente, alterando sua situação para `INATIVO` (ADMIN). Fotos e agendamentos existentes são preservados; o veículo deixa o catálogo público e não aceita novos agendamentos. Para reativá-lo, atualize sua situação para `DISPONIVEL`.
 
 ### Fotografias
 
