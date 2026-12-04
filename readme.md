@@ -255,42 +255,38 @@ Pré-requisitos:
 
 No painel de controle do XAMPP, inicie o módulo **MySQL**. No XAMPP para
 Windows, esse módulo fornece MariaDB. Em seguida, abra o phpMyAdmin em
-`http://localhost/phpmyadmin` e execute os comandos abaixo na aba **SQL**.
-Eles criam o banco e o usuário que o perfil `dev` espera (`admin` / `admin`):
+`http://localhost/phpmyadmin`. Crie o banco abaixo com uma conta que tenha
+permissão para isso. No servidor do professor, use o usuário já disponibilizado
+`aluno` e a senha fornecida pelo professor; confirme que ele tem acesso ao banco:
 
 ```sql
-CREATE DATABASE IF NOT EXISTS loja_veiculos
+CREATE DATABASE IF NOT EXISTS loja_lucas_eduardo
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
 
-CREATE USER IF NOT EXISTS 'admin'@'localhost' IDENTIFIED BY 'admin';
-GRANT ALL PRIVILEGES ON loja_veiculos.* TO 'admin'@'localhost';
 ```
-
-Se o usuário `admin` já existir, confirme que a senha dele é `admin`; se for
-outra, atualize a senha configurada no perfil `dev`.
 
 No perfil padrão `dev`, a aplicação usa:
 
 ```text
-URL:      jdbc:mysql://localhost:3306/loja_veiculos
-Usuário:  admin
-Senha:    admin
+URL:      jdbc:mysql://localhost:3306/loja_lucas_eduardo
+Usuário:  aluno
+Senha:    configurada em DB_PASSWORD
 ```
 
 Para outros ambientes, configure as variáveis no PowerShell:
 
 ```powershell
-$env:DB_URL = 'jdbc:mysql://localhost:3306/loja_veiculos'
-$env:DB_USER = 'SEU_USUARIO'
-$env:DB_PASSWORD = 'SUA_SENHA'
+$env:DB_URL = 'jdbc:mysql://localhost:3306/loja_lucas_eduardo'
+$env:DB_USER = 'aluno'
+$env:DB_PASSWORD = 'SENHA_FORNECIDA_PELO_PROFESSOR'
 $env:JWT_SECRET = 'CHAVE_BASE64_COM_PELO_MENOS_32_BYTES'
 ```
 
 | Variável | Finalidade | Padrão |
 |---|---|---|
-| `DB_URL` | Endereço JDBC do banco | `jdbc:mysql://localhost:3306/loja_veiculos` |
-| `DB_USER` | Usuário do banco | definido pelo ambiente |
+| `DB_URL` | Endereço JDBC do banco | `jdbc:mysql://localhost:3306/loja_lucas_eduardo` |
+| `DB_USER` | Usuário do banco | `aluno` |
 | `DB_PASSWORD` | Senha do banco | definida pelo ambiente |
 | `JWT_SECRET` | Chave Base64 usada para assinar os tokens | obrigatória fora de `dev` |
 | `app.upload.dir` | Diretório das fotografias | `./uploads/veiculos` |
@@ -318,7 +314,7 @@ Compile e execute os testes:
 .\mvnw.cmd clean test
 ```
 
-Com o MySQL/MariaDB iniciado no XAMPP e o usuário `admin` criado, inicie a
+Com o MySQL/MariaDB iniciado, o banco criado e o usuário `aluno` autorizado, inicie a
 aplicação. O perfil `dev` é o perfil padrão:
 
 ```powershell
@@ -329,24 +325,24 @@ A API ficará disponível em `http://localhost:8080`.
 
 ## Auditoria com RabbitMQ
 
-O serviço independente em `auditoria-service/` recebe os eventos da API pela fila durável `loja.auditoria.v1` e grava os registros na tabela `logs_auditoria`. A API registra primeiro os eventos em `auditoria_pendente`; um processo periódico os envia ao RabbitMQ e remove a pendência somente após confirmação de entrega e roteamento. Se o broker estiver indisponível, as pendências são reenviadas quando ele voltar. O consumidor ignora duplicatas pelo identificador do evento.
+O repositório independente `../loja-logs` recebe os eventos da API pela fila durável `loja.auditoria.v1` e grava os registros na tabela `logs_auditoria`. A API registra primeiro os eventos em `auditoria_pendente`; um processo periódico os envia ao RabbitMQ e remove a pendência somente após confirmação de entrega e roteamento. Se o broker estiver indisponível, as pendências são reenviadas quando ele voltar. O consumidor ignora duplicatas pelo identificador do evento.
 
 Os registros contêm horário em UTC, ID do usuário autenticado (ou `anonimo`), método HTTP, rota, identificadores numéricos associados e resultado HTTP. Senhas, tokens, corpo de requisições e parâmetros de consulta não são incluídos nos eventos. Os IDs criados em operações de cadastro de usuário, veículo e test-drive também são registrados. Requisições de preflight `OPTIONS` não são auditadas.
 
-Configure o endereço fornecido pelo professor nas variáveis abaixo **nos dois processos**, junto com as credenciais e o virtual host fornecidos para o RabbitMQ:
+Configure as mesmas variáveis de RabbitMQ **nos dois processos**. No ambiente informado pelo professor ele estará em `localhost`; use um dos usuários e a senha fornecidos pelo professor:
 
 | Variável | Padrão | Uso |
 |---|---|---|
 | `RABBITMQ_HOST` | `localhost` | IP ou nome do servidor RabbitMQ |
 | `RABBITMQ_PORT` | `5672` | Porta AMQP |
-| `RABBITMQ_USER` | `guest` | Usuário do RabbitMQ |
-| `RABBITMQ_PASSWORD` | `guest` | Senha do RabbitMQ |
+| `RABBITMQ_USER` | `aluno` | Usuário do RabbitMQ |
+| `RABBITMQ_PASSWORD` | definida pelo ambiente | Senha do RabbitMQ |
 | `RABBITMQ_VHOST` | `/` | Virtual host do RabbitMQ |
 | `AUDITORIA_DB_URL` | `DB_URL` ou banco local | JDBC do banco usado pelo microsserviço |
-| `AUDITORIA_DB_USER` | `DB_USER` ou `admin` | Usuário do banco do microsserviço |
-| `AUDITORIA_DB_PASSWORD` | `DB_PASSWORD` ou `admin` | Senha do banco do microsserviço |
+| `AUDITORIA_DB_USER` | `DB_USER` ou `aluno` | Usuário do banco do microsserviço |
+| `AUDITORIA_DB_PASSWORD` | `DB_PASSWORD` | Senha do banco do microsserviço |
 
-As credenciais `guest` são apenas padrões locais; um RabbitMQ remoto normalmente exige um usuário próprio com permissão no virtual host. O banco escolhido para o microsserviço deve existir e permitir a criação da tabela de logs. A API aplica a migração V5 automaticamente.
+O banco escolhido para o microsserviço deve existir e permitir a criação da tabela de logs. A API aplica a migração V5 automaticamente.
 
 O arquivo `.env.example` serve como modelo. O Spring Boot lê variáveis do ambiente do processo e **não carrega automaticamente** um arquivo `.env` neste projeto. No PowerShell, copie o arquivo, edite `.env` com os dados fornecidos e carregue-o na sessão antes de iniciar cada processo:
 
@@ -366,10 +362,17 @@ Em dois terminais com as mesmas variáveis de RabbitMQ carregadas, inicie a API 
 ```
 
 ```powershell
-.\mvnw.cmd -f auditoria-service/pom.xml spring-boot:run
+cd ..\loja-logs
+.\mvnw.cmd spring-boot:run
 ```
 
-Para executar os testes do microsserviço: `.\mvnw.cmd -f auditoria-service/pom.xml test`. Os testes automatizados usam H2 e não precisam de RabbitMQ; para validar o fluxo completo, inicie o broker, a API e o microsserviço, faça uma operação e consulte `SELECT * FROM logs_auditoria ORDER BY ocorrido_em DESC;` no banco configurado para a auditoria.
+Para executar os testes do microsserviço, use `.\mvnw.cmd test` na pasta `loja-logs`. Os testes automatizados usam H2 e não precisam de RabbitMQ; para validar o fluxo completo, inicie o broker, a API e o microsserviço, faça uma operação e consulte `SELECT * FROM logs_auditoria ORDER BY ocorrido_em DESC;` no banco configurado para a auditoria.
+
+### Gerar os arquivos para entrega
+
+Na raiz da API, use `.\mvnw.cmd clean package` e execute o JAR gerado com `java -jar target/loja-api-0.0.1-SNAPSHOT.jar`. Na raiz de `loja-logs`, execute os mesmos comandos Maven e use `java -jar target/loja-logs-0.0.1-SNAPSHOT.jar`. Ambos exigem Java 21 e as variáveis carregadas no terminal. Veja o README da `loja-web` para gerar o ZIP de produção e configurar o proxy `/api`.
+
+O perfil padrão `dev` cria o administrador de demonstração configurado quando necessário. Para manter as sessões válidas após reiniciar, defina `JWT_SECRET` como uma chave Base64 de pelo menos 32 bytes; em PowerShell, ela pode ser gerada com `[Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))`. O `dev` escuta apenas em `127.0.0.1`; mantenha esse endereço quando usar o proxy local ou defina `SERVER_ADDRESS` caso precise de outro endereço.
 
 A gravação da pendência ocorre ao final da requisição, em operação separada da transação de negócio; uma falha do banco nesse momento é registrada no log da API e não impede a resposta ao cliente. Exclusões anteriores a esta implementação não podem ser recuperadas pela auditoria.
 
