@@ -8,6 +8,8 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Base64;
+import java.util.Arrays;
 
 import javax.imageio.ImageIO;
 
@@ -44,6 +46,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -94,6 +97,36 @@ class ApiIntegracaoTest {
         mvc.perform(get("/api/veiculos/{id}/fotos", id)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].principal").value(true));
         assertEquals("Toyota", veiculos.findById((long) id).orElseThrow().getMarca());
+    }
+
+    @Test
+    void armazenaERecuperaWebpERejeitaConteudoInvalido() throws Exception {
+        String token = login("admin@teste.com");
+        Veiculo veiculo = criarVeiculo();
+        String[] imagens = {
+                "UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoDAAIAAUAmJaACdLoB+AADsAD+8ut//NgVzXPv9//S4P0uD9Lg/9KQAAA=",
+                "UklGRhwAAABXRUJQVlA4TA8AAAAvAkAAAAcQ/Y/+ByKi/wEA"
+        };
+        for (String imagem : imagens) {
+            byte[] bytes = Base64.getDecoder().decode(imagem);
+            var foto = new MockMultipartFile("arquivo", "foto.webp", "image/webp", bytes);
+            String resposta = mvc.perform(multipart("/api/veiculos/{id}/fotos", veiculo.getId()).file(foto)
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+            int fotoId = JsonPath.read(resposta, "$.id");
+            mvc.perform(get("/api/veiculos/{id}/fotos/{fotoId}", veiculo.getId(), fotoId))
+                    .andExpect(status().isOk()).andExpect(content().contentType("image/webp"))
+                    .andExpect(content().bytes(bytes));
+        }
+        byte[] truncado = Arrays.copyOf(Base64.getDecoder().decode(imagens[0]), 20);
+        var invalida = new MockMultipartFile("arquivo", "foto.webp", "image/webp", truncado);
+        mvc.perform(multipart("/api/veiculos/{id}/fotos", veiculo.getId()).file(invalida)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest());
+        var grande = new MockMultipartFile("arquivo", "foto.webp", "image/webp", new byte[5 * 1024 * 1024 + 1]);
+        mvc.perform(multipart("/api/veiculos/{id}/fotos", veiculo.getId()).file(grande)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isPayloadTooLarge());
     }
 
     @Test

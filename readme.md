@@ -345,7 +345,7 @@ devem ser feitas em um novo arquivo versionado, sem modificar os anteriores.
 - `GET /api/veiculos/{id}` — consulta um veículo.
 - `POST /api/veiculos` — cadastra um veículo (ADMIN) via `multipart/form-data`.
   Envie o JSON do veículo na parte `dados` com tipo `application/json` e ao menos
-  uma foto JPEG ou PNG na parte `fotos` (repita o campo para várias fotos).
+  uma foto JPEG, PNG ou WebP na parte `fotos` (repita o campo para várias fotos).
   A primeira foto é a principal. O limite é de 5 MB por arquivo e 12 MB por requisição.
 - `PUT /api/veiculos/{id}` — atualiza um veículo (ADMIN).
 - `DELETE /api/veiculos/{id}` — exclui um veículo (ADMIN).
@@ -360,7 +360,7 @@ devem ser feitas em um novo arquivo versionado, sem modificar os anteriores.
   principal (ADMIN).
 - `DELETE /api/veiculos/{veiculoId}/fotos/{fotoId}` — exclui uma foto (ADMIN).
 
-As imagens aceitas são JPEG e PNG, com limite de 5 MB e 20 milhões de pixels.
+As imagens aceitas são JPEG, PNG e WebP, com limite de 5 MB e 20 milhões de pixels. O plugin TwelveMonkeys ImageIO é utilizado para validar imagens WebP.
 Os metadados ficam no banco, enquanto o conteúdo é salvo em
 `uploads/veiculos/`.
 

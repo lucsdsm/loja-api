@@ -72,7 +72,11 @@ public class ArmazenamentoFotos {
         }
 
         String tipo = validarImagem(bytes);
-        String extensao = tipo.equals("image/png") ? ".png" : ".jpg";
+        String extensao = switch (tipo) {
+            case "image/png" -> ".png";
+            case "image/webp" -> ".webp";
+            default -> ".jpg";
+        };
 
         String nome = UUID.randomUUID() + extensao;
         Path destino = resolver(nome);
@@ -134,7 +138,7 @@ public class ArmazenamentoFotos {
     private Path resolver(String nome) {
         if (nome == null
                 || !nome.matches(
-                        "[0-9a-fA-F-]{36}\\.(jpg|png)"
+                        "[0-9a-fA-F-]{36}\\.(jpg|png|webp)"
                 )) {
             throw new IllegalStateException(
                     "Nome de arquivo armazenado invalido."
@@ -168,7 +172,7 @@ public class ArmazenamentoFotos {
             if (!leitores.hasNext()) {
                 throw erro(
                         HttpStatus.BAD_REQUEST,
-                        "Envie uma imagem JPEG ou PNG."
+                        "Envie uma imagem JPEG, PNG ou WebP."
                 );
             }
 
@@ -185,10 +189,12 @@ public class ArmazenamentoFotos {
                     tipo = "image/jpeg";
                 } else if ("PNG".equalsIgnoreCase(formato)) {
                     tipo = "image/png";
+                } else if ("WEBP".equalsIgnoreCase(formato)) {
+                    tipo = "image/webp";
                 } else {
                     throw erro(
                             HttpStatus.BAD_REQUEST,
-                            "Somente JPEG e PNG sao permitidos."
+                            "Somente JPEG, PNG e WebP sao permitidos."
                     );
                 }
 
