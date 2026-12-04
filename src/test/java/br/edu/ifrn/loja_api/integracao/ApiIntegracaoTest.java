@@ -104,6 +104,25 @@ class ApiIntegracaoTest {
     }
 
     @Test
+    void cadastroPublicoCriaClienteComSenhaProtegidaEPermiteLogin() throws Exception {
+        String cadastro = """
+                {"nome":"Nova Cliente","email":"NOVA@TESTE.COM","senha":"senha123"}
+                """;
+        mvc.perform(post("/api/auth/cadastro").contentType(MediaType.APPLICATION_JSON).content(cadastro))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.perfil").value("CLIENTE"))
+                .andExpect(jsonPath("$.senha").doesNotExist())
+                .andExpect(jsonPath("$.senhaHash").doesNotExist());
+        Usuario criado = usuarios.findByEmail("nova@teste.com").orElseThrow();
+        assertTrue(encoder.matches("senha123", criado.getSenhaHash()));
+        assertFalse("senha123".equals(criado.getSenhaHash()));
+        String token = login("nova@teste.com");
+        mvc.perform(get("/api/admin/veiculos").header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/auth/cadastro").contentType(MediaType.APPLICATION_JSON).content(cadastro))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
     void rejeitaAcessoProtegidoSemAutenticacao() throws Exception {
         mvc.perform(get("/api/usuarios/me")).andExpect(status().isUnauthorized());
     }
