@@ -231,6 +231,22 @@ Execute somente os testes de integração:
 Os resultados detalhados ficam em `target/surefire-reports/`. Para limpar os
 arquivos compilados antes de executar toda a suíte, use `.\mvnw.cmd clean test`.
 
+#### Relatório de cobertura JaCoCo
+
+Para executar os testes unitários e de integração e gerar o relatório de cobertura,
+use o JDK 21 e execute:
+
+```powershell
+.\mvnw.cmd clean verify
+```
+
+Abra `target/site/jacoco/index.html` no navegador. O JaCoCo também gera os dados
+em XML e CSV na mesma pasta. O relatório inclui todas as classes da aplicação;
+os testes de integração usam H2 e simulam o RabbitMQ, portanto não substituem a
+validação com MySQL e o broker reais. Entre os cenários cobertos estão permissões
+de usuários, senhas e e-mails inválidos, persistência de fotos, formatos de
+imagem, limpeza de arquivos e manutenção de reservas e eventos de auditoria.
+
 ### Diretórios e arquivos da raiz
 
 - `uploads/veiculos/`: diretório externo ao código compilado onde as fotos

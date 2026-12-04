@@ -204,6 +204,41 @@ class ApiIntegracaoTest {
     }
 
     @Test
+    void administradorGerenciaClienteEClienteNaoAcessaGestao() throws Exception {
+        String admin = login("admin@teste.com");
+        String clienteToken = login("cliente@teste.com");
+        mvc.perform(get("/api/admin/usuarios").header("Authorization", "Bearer " + clienteToken))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/usuarios").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
+        String atualizacao = """
+                {"nome":"Cliente Atualizado","email":"NOVO@TESTE.COM","senha":"novasenha123",
+                 "perfil":"CLIENTE","ativo":true}
+                """;
+        mvc.perform(put("/api/admin/usuarios/{id}", cliente.getId()).header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(atualizacao))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.email").value("novo@teste.com"));
+        assertTrue(encoder.matches("novasenha123", usuarios.findById(cliente.getId()).orElseThrow().getSenhaHash()));
+        mvc.perform(delete("/api/admin/usuarios/{id}", cliente.getId()).header("Authorization", "Bearer " + admin))
+                .andExpect(status().isNoContent());
+        assertFalse(usuarios.existsById(cliente.getId()));
+    }
+
+    @Test
+    void administradorNaoPodeDesativarNemExcluirPropriaConta() throws Exception {
+        String token = login("admin@teste.com");
+        Long id = usuarios.findByEmail("admin@teste.com").orElseThrow().getId();
+        String dados = """
+                {"nome":"Admin","email":"admin@teste.com","senha":null,"perfil":"ADMIN","ativo":false}
+                """;
+        mvc.perform(put("/api/admin/usuarios/{id}", id).header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(dados)).andExpect(status().isBadRequest());
+        mvc.perform(delete("/api/admin/usuarios/{id}", id).header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest());
+        assertTrue(usuarios.findById(id).orElseThrow().isAtivo());
+    }
+
+    @Test
     void rejeitaAcessoProtegidoSemAutenticacao() throws Exception {
         mvc.perform(get("/api/usuarios/me")).andExpect(status().isUnauthorized());
     }

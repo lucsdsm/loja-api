@@ -9,6 +9,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -114,6 +115,43 @@ class VeiculoServiceTest {
                 () -> service.atualizar(7L, invalido));
         assertEquals(HttpStatus.BAD_REQUEST, erro.getStatusCode());
         verify(veiculos, never()).buscarParaAlteracao(any());
+    }
+
+    @Test
+    void removeArquivoEnviadoQuandoTransacaoDeCadastroFalha() {
+        TransactionSynchronizationManager.initSynchronization();
+        MultipartFile arquivo = mock(MultipartFile.class);
+        when(veiculos.saveAndFlush(any(Veiculo.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(armazenamento.salvar(arquivo)).thenReturn(
+                new ArmazenamentoFotos.ArquivoSalvo("foto.png", "image/png", 123));
+        when(fotografias.saveAndFlush(any(FotografiaVeiculo.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        service.cadastrar(dados(), List.of(arquivo));
+
+        verify(armazenamento, never()).excluir(any());
+        TransactionSynchronizationManager.getSynchronizations().forEach(
+                sincronizacao -> sincronizacao.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
+        verify(armazenamento).excluir("foto.png");
+    }
+
+    @Test
+    void excluirFotoPrincipalPromoveOutraEMantemArquivoAteCommit() {
+        TransactionSynchronizationManager.initSynchronization();
+        Veiculo veiculo = new Veiculo();
+        FotografiaVeiculo principal = mock(FotografiaVeiculo.class);
+        FotografiaVeiculo restante = mock(FotografiaVeiculo.class);
+        when(veiculos.buscarParaAlteracao(7L)).thenReturn(Optional.of(veiculo));
+        when(fotografias.findByIdAndVeiculo_Id(11L, 7L)).thenReturn(Optional.of(principal));
+        when(principal.getNomeArmazenado()).thenReturn("foto.png");
+        when(principal.isPrincipal()).thenReturn(true);
+        when(fotografias.findByVeiculo_IdOrderByPrincipalDescIdAsc(7L)).thenReturn(List.of(restante));
+
+        service.excluirFoto(7L, 11L);
+
+        verify(fotografias).delete(principal);
+        verify(restante).setPrincipal(true);
+        verify(armazenamento, never()).excluir(any());
+        TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
+        verify(armazenamento).excluir("foto.png");
     }
 
     private VeiculoRequest dados() {
