@@ -21,6 +21,8 @@ import br.edu.ifrn.loja_api.testdrive.dto.AgendamentoRequest;
 import br.edu.ifrn.loja_api.testdrive.dto.AgendamentoResponse;
 import br.edu.ifrn.loja_api.testdrive.service.AgendamentoService;
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
+import br.edu.ifrn.loja_api.auditoria.AuditoriaFiltro;
 
 @RestController
 @RequestMapping("/api/test-drives")
@@ -48,9 +50,11 @@ public class AgendamentoController {
 
     @PostMapping
     public AgendamentoResponse agendar(@Valid @RequestBody AgendamentoRequest dados,
-                                       @AuthenticationPrincipal Jwt jwt, Authentication auth) {
+                                       @AuthenticationPrincipal Jwt jwt, Authentication auth, HttpServletRequest request) {
         boolean admin = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        return service.agendar(Long.valueOf(jwt.getSubject()), dados, admin);
+        AgendamentoResponse resposta = service.agendar(Long.valueOf(jwt.getSubject()), dados, admin);
+        request.setAttribute(AuditoriaFiltro.ID_CRIADO, resposta.id());
+        return resposta;
     }
 
     @DeleteMapping("/{id}")

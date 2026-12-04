@@ -3,6 +3,8 @@ package br.edu.ifrn.loja_api.auth.controller;
 import java.util.List;
 
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
+import br.edu.ifrn.loja_api.auditoria.AuditoriaFiltro;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -39,8 +41,10 @@ public class AdminUsuarioController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public UsuarioResponse cadastrar(@Valid @RequestBody CadastroRequest dados) {
-        return authService.cadastrar(dados);
+    public UsuarioResponse cadastrar(@Valid @RequestBody CadastroRequest dados, HttpServletRequest request) {
+        UsuarioResponse usuario = authService.cadastrar(dados);
+        request.setAttribute(AuditoriaFiltro.ID_CRIADO, usuario.id());
+        return usuario;
     }
 
     @PutMapping("/{id}")

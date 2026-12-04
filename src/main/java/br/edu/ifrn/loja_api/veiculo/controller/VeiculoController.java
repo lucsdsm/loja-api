@@ -5,6 +5,8 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
+import br.edu.ifrn.loja_api.auditoria.AuditoriaFiltro;
 
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
@@ -60,9 +62,10 @@ public class VeiculoController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<VeiculoResponse> cadastrar(
             @Valid @RequestPart("dados") VeiculoRequest dados,
-            @RequestPart("fotos") List<MultipartFile> fotos) {
+            @RequestPart("fotos") List<MultipartFile> fotos, HttpServletRequest request) {
 
         VeiculoResponse resposta = service.cadastrar(dados, fotos);
+        request.setAttribute(AuditoriaFiltro.ID_CRIADO, resposta.id());
 
         return ResponseEntity
                 .created(URI.create(

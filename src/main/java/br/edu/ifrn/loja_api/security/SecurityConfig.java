@@ -27,6 +27,8 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
+import br.edu.ifrn.loja_api.auditoria.CapturarUsuarioFiltro;
 import org.springframework.security.web.SecurityFilterChain;
 
 import org.springframework.core.env.Environment;
@@ -128,6 +130,7 @@ public class SecurityConfig {
             JwtAuthenticationConverter converter) throws Exception {
 
         http
+                .addFilterAfter(new CapturarUsuarioFiltro(), BearerTokenAuthenticationFilter.class)
                 .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)

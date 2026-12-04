@@ -15,6 +15,7 @@ com Java e Spring Boot.
 - Spring Security com OAuth2 Resource Server
 - JWT com algoritmo HS256
 - Jakarta Bean Validation
+- RabbitMQ e Spring AMQP para auditoria assíncrona
 
 ## Estrutura do projeto
 
@@ -325,6 +326,52 @@ aplicação. O perfil `dev` é o perfil padrão:
 ```
 
 A API ficará disponível em `http://localhost:8080`.
+
+## Auditoria com RabbitMQ
+
+O serviço independente em `auditoria-service/` recebe os eventos da API pela fila durável `loja.auditoria.v1` e grava os registros na tabela `logs_auditoria`. A API registra primeiro os eventos em `auditoria_pendente`; um processo periódico os envia ao RabbitMQ e remove a pendência somente após confirmação de entrega e roteamento. Se o broker estiver indisponível, as pendências são reenviadas quando ele voltar. O consumidor ignora duplicatas pelo identificador do evento.
+
+Os registros contêm horário em UTC, ID do usuário autenticado (ou `anonimo`), método HTTP, rota, identificadores numéricos associados e resultado HTTP. Senhas, tokens, corpo de requisições e parâmetros de consulta não são incluídos nos eventos. Os IDs criados em operações de cadastro de usuário, veículo e test-drive também são registrados. Requisições de preflight `OPTIONS` não são auditadas.
+
+Configure o endereço fornecido pelo professor nas variáveis abaixo **nos dois processos**, junto com as credenciais e o virtual host fornecidos para o RabbitMQ:
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `RABBITMQ_HOST` | `localhost` | IP ou nome do servidor RabbitMQ |
+| `RABBITMQ_PORT` | `5672` | Porta AMQP |
+| `RABBITMQ_USER` | `guest` | Usuário do RabbitMQ |
+| `RABBITMQ_PASSWORD` | `guest` | Senha do RabbitMQ |
+| `RABBITMQ_VHOST` | `/` | Virtual host do RabbitMQ |
+| `AUDITORIA_DB_URL` | `DB_URL` ou banco local | JDBC do banco usado pelo microsserviço |
+| `AUDITORIA_DB_USER` | `DB_USER` ou `admin` | Usuário do banco do microsserviço |
+| `AUDITORIA_DB_PASSWORD` | `DB_PASSWORD` ou `admin` | Senha do banco do microsserviço |
+
+As credenciais `guest` são apenas padrões locais; um RabbitMQ remoto normalmente exige um usuário próprio com permissão no virtual host. O banco escolhido para o microsserviço deve existir e permitir a criação da tabela de logs. A API aplica a migração V5 automaticamente.
+
+O arquivo `.env.example` serve como modelo. O Spring Boot lê variáveis do ambiente do processo e **não carrega automaticamente** um arquivo `.env` neste projeto. No PowerShell, copie o arquivo, edite `.env` com os dados fornecidos e carregue-o na sessão antes de iniciar cada processo:
+
+```powershell
+Copy-Item .env.example .env
+# Edite .env antes de executar o trecho abaixo.
+Get-Content .env | Where-Object { $_ -match '^\s*[A-Za-z_][A-Za-z0-9_]*=' } | ForEach-Object {
+    $entrada = $_ -split '=', 2
+    [Environment]::SetEnvironmentVariable($entrada[0].Trim(), $entrada[1], 'Process')
+}
+```
+
+Em dois terminais com as mesmas variáveis de RabbitMQ carregadas, inicie a API e o microsserviço, respectivamente:
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+```powershell
+.\mvnw.cmd -f auditoria-service/pom.xml spring-boot:run
+```
+
+Para executar os testes do microsserviço: `.\mvnw.cmd -f auditoria-service/pom.xml test`. Os testes automatizados usam H2 e não precisam de RabbitMQ; para validar o fluxo completo, inicie o broker, a API e o microsserviço, faça uma operação e consulte `SELECT * FROM logs_auditoria ORDER BY ocorrido_em DESC;` no banco configurado para a auditoria.
+
+A gravação da pendência ocorre ao final da requisição, em operação separada da transação de negócio; uma falha do banco nesse momento é registrada no log da API e não impede a resposta ao cliente. Exclusões anteriores a esta implementação não podem ser recuperadas pela auditoria.
 
 O Flyway executa automaticamente as migrações pendentes durante a
 inicialização. Depois que uma migração for aplicada, alterações no schema
