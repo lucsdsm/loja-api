@@ -343,6 +343,8 @@ A API ficará disponível em `http://localhost:8080`.
 
 O repositório independente `../loja-logs` recebe os eventos da API pela fila durável `loja.auditoria.v1` e grava os registros na tabela `logs_auditoria`. A API registra primeiro os eventos em `auditoria_pendente`; um processo periódico os envia ao RabbitMQ e remove a pendência somente após confirmação de entrega e roteamento. Se o broker estiver indisponível, as pendências são reenviadas quando ele voltar. O consumidor ignora duplicatas pelo identificador do evento.
 
+A API pode iniciar e atender requisições mesmo que o RabbitMQ ou o serviço `loja-logs` estejam desligados. Quando o RabbitMQ estiver inacessível ou não houver credenciais configuradas, os eventos permanecem no banco para nova tentativa. Se o RabbitMQ estiver disponível e apenas o consumidor estiver desligado, as mensagens confirmadas ficam na fila durável até o serviço de logs voltar. O banco de dados da API continua sendo necessário para iniciar e guardar as pendências.
+
 Os registros contêm horário em UTC, ID do usuário autenticado (ou `anonimo`), método HTTP, rota, identificadores numéricos associados e resultado HTTP. Senhas, tokens, corpo de requisições e parâmetros de consulta não são incluídos nos eventos. Os IDs criados em operações de cadastro de usuário, veículo e test-drive também são registrados. Requisições de preflight `OPTIONS` não são auditadas.
 
 Configure as mesmas variáveis de RabbitMQ **nos dois processos**. No ambiente informado pelo professor ele estará em `localhost`; use um dos usuários e a senha fornecidos pelo professor:
@@ -360,15 +362,11 @@ Configure as mesmas variáveis de RabbitMQ **nos dois processos**. No ambiente i
 
 O banco escolhido para o microsserviço deve existir e permitir a criação da tabela de logs. A API aplica a migração V5 automaticamente.
 
-O arquivo `.env.example` serve como modelo. O Spring Boot lê variáveis do ambiente do processo e **não carrega automaticamente** um arquivo `.env` neste projeto. No PowerShell, copie o arquivo, edite `.env` com os dados fornecidos e carregue-o na sessão antes de iniciar cada processo:
+O arquivo `.env.example` serve como modelo. A API carrega automaticamente o arquivo `.env` opcional da pasta em que é iniciada. Variáveis já definidas no ambiente têm prioridade. Para preparar o arquivo local, copie o exemplo caso ainda não exista e preencha as senhas:
 
 ```powershell
 Copy-Item .env.example .env
-# Edite .env antes de executar o trecho abaixo.
-Get-Content .env | Where-Object { $_ -match '^\s*[A-Za-z_][A-Za-z0-9_]*=' } | ForEach-Object {
-    $entrada = $_ -split '=', 2
-    [Environment]::SetEnvironmentVariable($entrada[0].Trim(), $entrada[1], 'Process')
-}
+# Edite .env e informe as senhas fornecidas pelo professor.
 ```
 
 Em dois terminais com as mesmas variáveis de RabbitMQ carregadas, inicie a API e o microsserviço, respectivamente:
@@ -386,7 +384,9 @@ Para executar os testes do microsserviço, use `.\mvnw.cmd test` na pasta `loja-
 
 ### Gerar os arquivos para entrega
 
-Na raiz da API, use `.\mvnw.cmd clean package` e execute o JAR gerado com `java -jar target/loja-api-0.0.1-SNAPSHOT.jar`. Na raiz de `loja-logs`, execute os mesmos comandos Maven e use `java -jar target/loja-logs-0.0.1-SNAPSHOT.jar`. Ambos exigem Java 21 e as variáveis carregadas no terminal. Veja o README da `loja-web` para gerar o ZIP de produção e configurar o proxy `/api`.
+Na raiz da API, use `.\mvnw.cmd clean package` e execute o JAR gerado com `java -jar target/loja-api-0.0.1-SNAPSHOT.jar`. No Windows, `api.cmd` inicia o mesmo JAR a partir da pasta correta e mantém a janela aberta caso haja erro. Na raiz de `loja-logs`, execute os mesmos comandos Maven e use `java -jar target/loja-logs-0.0.1-SNAPSHOT.jar`. Ambos exigem Java 21 e o `.env` preenchido ou variáveis do ambiente. Veja o README da `loja-web` para gerar o ZIP de produção e configurar o proxy `/api`.
+
+Na primeira inicialização do banco, a API aplica as migrações a partir da versão 1, mesmo se o `loja-logs` já tiver criado sua tabela. O banco deve estar criado e acessível; bancos com tabelas de versões anteriores não gerenciadas pelo Flyway podem precisar de migração manual.
 
 O perfil padrão `dev` cria o administrador de demonstração configurado quando necessário. Para manter as sessões válidas após reiniciar, defina `JWT_SECRET` como uma chave Base64 de pelo menos 32 bytes; em PowerShell, ela pode ser gerada com `[Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))`. O `dev` escuta apenas em `127.0.0.1`; mantenha esse endereço quando usar o proxy local ou defina `SERVER_ADDRESS` caso precise de outro endereço.
 
