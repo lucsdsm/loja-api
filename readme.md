@@ -287,7 +287,7 @@ No perfil padrão `dev`, a aplicação usa:
 ```text
 URL:      jdbc:mysql://localhost:3306/loja_lucas_eduardo
 Usuário:  aluno
-Senha:    configurada em DB_PASSWORD
+Senha:    12345
 ```
 
 Para outros ambientes, configure as variáveis no PowerShell:
@@ -303,7 +303,7 @@ $env:JWT_SECRET = 'CHAVE_BASE64_COM_PELO_MENOS_32_BYTES'
 |---|---|---|
 | `DB_URL` | Endereço JDBC do banco | `jdbc:mysql://localhost:3306/loja_lucas_eduardo` |
 | `DB_USER` | Usuário do banco | `aluno` |
-| `DB_PASSWORD` | Senha do banco | definida pelo ambiente |
+| `DB_PASSWORD` | Senha do banco | `12345` |
 | `JWT_SECRET` | Chave Base64 usada para assinar os tokens | obrigatória fora de `dev` |
 | `app.upload.dir` | Diretório das fotografias | `./uploads/veiculos` |
 | `app.dev.admin.email` | E-mail do administrador de desenvolvimento | `admin@loja.local` |
@@ -354,20 +354,15 @@ Configure as mesmas variáveis de RabbitMQ **nos dois processos**. No ambiente i
 | `RABBITMQ_HOST` | `localhost` | IP ou nome do servidor RabbitMQ |
 | `RABBITMQ_PORT` | `5672` | Porta AMQP |
 | `RABBITMQ_USER` | `aluno` | Usuário do RabbitMQ |
-| `RABBITMQ_PASSWORD` | definida pelo ambiente | Senha do RabbitMQ |
+| `RABBITMQ_PASSWORD` | `12345` | Senha do RabbitMQ |
 | `RABBITMQ_VHOST` | `/` | Virtual host do RabbitMQ |
 | `AUDITORIA_DB_URL` | `DB_URL` ou banco local | JDBC do banco usado pelo microsserviço |
 | `AUDITORIA_DB_USER` | `DB_USER` ou `aluno` | Usuário do banco do microsserviço |
-| `AUDITORIA_DB_PASSWORD` | `DB_PASSWORD` | Senha do banco do microsserviço |
+| `AUDITORIA_DB_PASSWORD` | `DB_PASSWORD` ou `12345` | Senha do banco do microsserviço |
 
 O banco escolhido para o microsserviço deve existir e permitir a criação da tabela de logs. A API aplica a migração V5 automaticamente.
 
-O arquivo `.env.example` serve como modelo. A API carrega automaticamente o arquivo `.env` opcional da pasta em que é iniciada. Variáveis já definidas no ambiente têm prioridade. Para preparar o arquivo local, copie o exemplo caso ainda não exista e preencha as senhas:
-
-```powershell
-Copy-Item .env.example .env
-# Edite .env e informe as senhas fornecidas pelo professor.
-```
+Nenhum arquivo `.env` e necessario para os valores do professor. Um `.env` existente na pasta de execucao ou variaveis do ambiente podem sobrescrever os padroes; remova ou corrija valores antigos antes da apresentacao. O `.env.example` e apenas um modelo para configuracoes alternativas.
 
 Em dois terminais com as mesmas variáveis de RabbitMQ carregadas, inicie a API e o microsserviço, respectivamente:
 
@@ -384,7 +379,7 @@ Para executar os testes do microsserviço, use `.\mvnw.cmd test` na pasta `loja-
 
 ### Gerar os arquivos para entrega
 
-Na raiz da API, use `.\mvnw.cmd clean package` e execute o JAR gerado com `java -jar target/loja-api-0.0.1-SNAPSHOT.jar`. No Windows, `api.cmd` inicia o mesmo JAR a partir da pasta correta e mantém a janela aberta caso haja erro. Na raiz de `loja-logs`, execute os mesmos comandos Maven e use `java -jar target/loja-logs-0.0.1-SNAPSHOT.jar`. Ambos exigem Java 21 e o `.env` preenchido ou variáveis do ambiente. Veja o README da `loja-web` para gerar o ZIP de produção e configurar o proxy `/api`.
+Na raiz da API, use `.\mvnw.cmd clean package` e execute o JAR gerado com `java -jar target/loja-api-0.0.1-SNAPSHOT.jar`. No Windows, `api.cmd` inicia o mesmo JAR a partir da pasta correta e mantém a janela aberta caso haja erro. Na raiz de `loja-logs`, execute os mesmos comandos Maven e use `java -jar target/loja-logs-0.0.1-SNAPSHOT.jar`. Ambos exigem Java 21; os valores padrao dispensam `.env`. Se o usuario `aluno` nao puder criar o banco ou as tabelas, solicite ao professor o banco e as permissoes necessarias. Veja o README da `loja-web` para gerar o ZIP de produção e configurar o proxy `/api`.
 
 Na primeira inicialização do banco, a API aplica as migrações a partir da versão 1, mesmo se o `loja-logs` já tiver criado sua tabela. O banco deve estar criado e acessível; bancos com tabelas de versões anteriores não gerenciadas pelo Flyway podem precisar de migração manual.
 
